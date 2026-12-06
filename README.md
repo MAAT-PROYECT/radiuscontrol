@@ -27,8 +27,11 @@ El panel tiene tema oscuro por omisión y tema claro, y se puede usar desde el t
 icono (un escudo con cerradura, RiShieldKeyholeFill de react-icons) sale en la pestaña del
 navegador y al guardarlo en la pantalla de inicio del móvil. Las ventanas tienen el ancho
 justo para lo que llevan: estrechas para avisos y formularios de uno o dos campos, medianas
-para los formularios normales y anchas solo para los de dos columnas (Router y Cambios
-masivos); en el teléfono ocupan el ancho de la pantalla. En la barra superior hay un filtro
+para los formularios normales y para los avisos que traen comandos de varias líneas (las
+líneas para el MikroTik se parten por los espacios, nunca a mitad de una IP o del secreto),
+anchas para Cambios masivos y la más ancha para la ficha del router, donde el secreto en uso
+se lee entero en una línea; en el teléfono ocupan el ancho de la pantalla y el secreto salta
+de línea dentro de su campo. En la barra superior hay un filtro
 por router, que afecta a Inicio, Routers y Autenticaciones, y un botón para volver a pedir
 los datos.
 
@@ -74,8 +77,8 @@ En todas las tablas:
   de sus paquetes y pertenece a una empresa. Dos routers no pueden compartir dirección.
 - Un secreto RADIUS por router, generado por el panel o introducido si ya existía. Al
   crearlo se muestra junto con las líneas para pegar en el MikroTik.
-- Al editar un router, un administrador puede ver el secreto en uso y escribir uno nuevo
-  que lo sustituya. Cada consulta del secreto queda en el registro de actividad. También
+- Al editar un router, un administrador puede ver el secreto en uso (en su propia fila, a
+  todo el ancho, con botón para copiarlo) y escribir uno nuevo debajo que lo sustituya. Cada consulta del secreto queda en el registro de actividad. También
   se puede rotar por uno aleatorio con un clic.
 - **Acceso por router**:
   - *Manejo general*: entran todos los usuarios activos, cada uno con su grupo.
