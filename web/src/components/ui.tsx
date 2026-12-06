@@ -483,7 +483,7 @@ const anchoDialogo = {
   sm: "max-w-[24rem]",
   md: "max-w-[28rem]",
   lg: "max-w-[36rem]",
-  xl: "max-w-[48rem]",
+  xl: "max-w-[50rem]",
 } as const;
 
 export function DialogContent({

@@ -462,7 +462,7 @@ export default function Routers() {
         {form && (
           <DialogContent tamano="xl" titulo={form.id === null ? "Nuevo router" : "Editar router"}>
             <form onSubmit={guardar} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="nombre">Nombre</Label>
                   <Input id="nombre" required maxLength={63} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
@@ -508,16 +508,16 @@ export default function Routers() {
                   <p className="text-xs text-muted-foreground">Escríbelo solo si el router ya tiene uno que quieras conservar.</p>
                 </div>
               ) : (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label>Secreto RADIUS en uso</Label>
-                    <div className="flex h-9 items-center justify-between gap-2 rounded-md border border-input bg-muted/40 px-3">
+                    <div className="flex min-h-9 items-center justify-between gap-2 rounded-md border border-input bg-muted/40 px-3 py-1">
                       {secretoActual === null ? (
                         <span className="font-mono text-sm tracking-widest text-muted-foreground" aria-hidden="true">
                           ••••••••••••
                         </span>
                       ) : (
-                        <Copiable texto={secretoActual} className="min-w-0 text-sm [&>span:first-child]:min-w-0 [&>span:first-child]:truncate" />
+                        <Copiable texto={secretoActual} className="min-w-0 text-sm [&>span:first-child]:min-w-0 [&>span:first-child]:whitespace-normal [&>span:first-child]:break-all" />
                       )}
                       <button
                         type="button"
