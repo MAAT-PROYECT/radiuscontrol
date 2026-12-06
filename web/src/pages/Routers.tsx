@@ -508,7 +508,7 @@ export default function Routers() {
                   <p className="text-xs text-muted-foreground">Escríbelo solo si el router ya tiene uno que quieras conservar.</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4">
                   <div className="space-y-2">
                     <Label>Secreto RADIUS en uso</Label>
                     <div className="flex min-h-9 items-center justify-between gap-2 rounded-md border border-input bg-muted/40 px-3 py-1">
