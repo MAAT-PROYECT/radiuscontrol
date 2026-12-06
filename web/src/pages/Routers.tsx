@@ -173,7 +173,7 @@ export default function Routers() {
     avisar({
       titulo,
       mensaje:
-        "Este secreto se muestra una sola vez. Pega estas líneas en el terminal del router, El panel aplica el cambio solo en unos segundos y abre el firewall del servidor únicamente para las redes de este router.",
+        "Este secreto se muestra una sola vez. Pega estas líneas en el terminal del router. El panel aplica el cambio solo en unos segundos y abre el firewall del servidor únicamente para las redes de este router.",
       copiable: r.script_rsc,
     });
   };
