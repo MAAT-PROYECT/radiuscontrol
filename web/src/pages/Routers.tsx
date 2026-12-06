@@ -460,7 +460,7 @@ export default function Routers() {
 
       <Dialog open={form !== null} onOpenChange={(abierto) => !abierto && setForm(null)}>
         {form && (
-          <DialogContent tamano="lg" titulo={form.id === null ? "Nuevo router" : "Editar router"}>
+          <DialogContent tamano="xl" titulo={form.id === null ? "Nuevo router" : "Editar router"}>
             <form onSubmit={guardar} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
@@ -517,7 +517,7 @@ export default function Routers() {
                           ••••••••••••
                         </span>
                       ) : (
-                        <Copiable texto={secretoActual} className="min-w-0 text-sm" />
+                        <Copiable texto={secretoActual} className="min-w-0 text-sm [&>span:first-child]:min-w-0 [&>span:first-child]:truncate" />
                       )}
                       <button
                         type="button"
