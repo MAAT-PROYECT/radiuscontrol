@@ -1,10 +1,10 @@
 import { Plus, UserCog } from "lucide-react";
 import * as React from "react";
 import { Ayuda, Badge, Button, Card, Copiable, Dialog, DialogContent, DialogFooter, EstadoVacio, Input, Label, ListaPestanas, MenuAcciones, Paginacion, PanelPestana, Pestana, Pestanas, Punto, Table, Td, Th, ThOrden, useOrden } from "@/components/ui";
-import { api, type Bloqueos as DatosBloqueos, type OperadorDetalle, type PaginaEventos, type Sesion } from "@/lib/api";
+import { api, type Bloqueos as DatosBloqueos, type OperadorDetalle, type PaginaEventos, type PaginaHistorialSesiones, type Sesion } from "@/lib/api";
 import { ModalMiCuenta, nombreRol } from "@/components/MiCuenta";
 import { BotonVaciar } from "@/components/Vaciar";
-import { fecha } from "@/lib/utils";
+import { duracion, fecha } from "@/lib/utils";
 import { detalleLegible } from "@/lib/actividad";
 import { useApp } from "../contexto";
 
@@ -373,6 +373,136 @@ function Sesiones() {
   );
 }
 
+// Por qué terminó una sesión, en palabras del panel.
+const motivoSalida: Record<string, string> = {
+  cerrada: "Cerró la sesión",
+  inactividad: "30 minutos sin actividad",
+  caducada: "Caducó (12 horas)",
+  revocada: "Cerrada por un operador",
+  clave_cambiada: "Cambio de contraseña",
+  acceso_de_emergencia: "Acceso de emergencia",
+  operador_suspendido: "Operador suspendido",
+  operador_eliminado: "Operador eliminado",
+  otro: "Cerrada",
+};
+
+// Cuándo entró y cuándo salió cada operador, cuánto tiempo estuvo conectado y
+// por qué terminó la sesión. Un administrador ve el de todos; los demás, el suyo.
+function HistorialSesiones() {
+  const { operador, avisarError } = useApp();
+  const admin = operador?.rol === "administrador";
+  const [datos, setDatos] = React.useState<PaginaHistorialSesiones | null>(null);
+  const [buscar, setBuscar] = React.useState("");
+  const [pagina, setPagina] = React.useState(1);
+  const [tamano, setTamano] = React.useState(25);
+
+  React.useEffect(() => {
+    let vivo = true;
+    const cargar = async (auto: boolean) => {
+      try {
+        const q = new URLSearchParams({ pagina: String(pagina), tamano: String(tamano) });
+        if (buscar.trim()) q.set("buscar", buscar.trim());
+        const r = await api<PaginaHistorialSesiones>("GET", `/sesiones/historial?${q}`, undefined, { auto });
+        if (!vivo) return;
+        setDatos(r);
+        if (r.pagina !== pagina) setPagina(r.pagina);
+      } catch (e) {
+        if (!auto) avisarError(e);
+      }
+    };
+    const t = window.setTimeout(() => cargar(false), 250);
+    // Las sesiones abiertas siguen sumando tiempo: se refresca sola cada 30 s.
+    const i = window.setInterval(() => cargar(true), 30000);
+    return () => {
+      vivo = false;
+      window.clearTimeout(t);
+      window.clearInterval(i);
+    };
+  }, [buscar, pagina, tamano, avisarError]);
+
+  return (
+    <Seccion
+      titulo="Historial de sesiones"
+      descripcion={
+        admin
+          ? "Cuándo entró y cuándo salió cada operador, cuánto tiempo estuvo conectado y por qué terminó la sesión. Se conserva lo mismo que el registro de actividad."
+          : "Cuándo entraste y saliste del panel, cuánto tiempo estuviste conectado y por qué terminó cada sesión."
+      }
+      accion={
+        admin ? (
+          <Input
+            className="w-56"
+            placeholder="Buscar operador o IP"
+            aria-label="Buscar en el historial de sesiones"
+            value={buscar}
+            onChange={(e) => {
+              setBuscar(e.target.value);
+              setPagina(1);
+            }}
+          />
+        ) : undefined
+      }
+    >
+      <Table id="historial-sesiones" ordenLocal={false}>
+        <thead>
+          <tr>
+            <Th sinOrden>Operador</Th>
+            <Th sinOrden>Dirección IP</Th>
+            <Th sinOrden>Entrada</Th>
+            <Th sinOrden>Salida</Th>
+            <Th sinOrden>Tiempo conectado</Th>
+            <Th sinOrden>Motivo de la salida</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {datos?.sesiones.length === 0 && (
+            <tr>
+              <Td colSpan={6}>
+                <EstadoVacio titulo="Todavía no hay sesiones en el historial." />
+              </Td>
+            </tr>
+          )}
+          {datos?.sesiones.map((s) => (
+            <tr key={s.id}>
+              <Td className="font-medium">{s.operador}</Td>
+              <Td className="text-xs">
+                <Copiable texto={s.ip} />
+              </Td>
+              <Td className="whitespace-nowrap text-muted-foreground">{fecha(s.entrada)}</Td>
+              <Td className="whitespace-nowrap text-muted-foreground">
+                {s.salida ? (
+                  fecha(s.salida)
+                ) : (
+                  <Punto tono="success">{s.actual ? "Esta sesión" : "Abierta"}</Punto>
+                )}
+              </Td>
+              <Td className="whitespace-nowrap font-mono text-xs">{duracion(s.entrada, s.salida ?? datos.ahora)}</Td>
+              <Td>
+                {s.salida ? (motivoSalida[s.motivo] ?? s.motivo) : "—"}
+                {s.cerrada_por && s.cerrada_por !== s.operador && (
+                  <div className="text-xs text-muted-foreground">por {s.cerrada_por}</div>
+                )}
+              </Td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+
+      <Paginacion
+        pagina={datos?.pagina ?? 1}
+        paginas={datos?.paginas ?? 1}
+        total={datos?.total ?? 0}
+        tamano={tamano}
+        onPagina={setPagina}
+        onTamano={(t) => {
+          setTamano(t);
+          setPagina(1);
+        }}
+      />
+    </Seccion>
+  );
+}
+
 // Bloqueos por intentos fallidos, tanto de direcciones IP como de cuentas, con
 // su desbloqueo para los falsos positivos.
 function Bloqueos({ onCambio }: { onCambio: number }) {
@@ -629,12 +759,16 @@ export default function Seguridad() {
         <ListaPestanas>
           <Pestana value="operadores">{admin ? "Operadores" : "Mi cuenta"}</Pestana>
           <Pestana value="sesiones">Sesiones</Pestana>
+          <Pestana value="historial">Historial</Pestana>
           {admin && <Pestana value="bloqueos">Bloqueos</Pestana>}
           {admin && <Pestana value="actividad">Actividad</Pestana>}
         </ListaPestanas>
         <PanelPestana value="operadores">{admin ? <Operadores /> : <TarjetaMiCuenta />}</PanelPestana>
         <PanelPestana value="sesiones">
           <Sesiones />
+        </PanelPestana>
+        <PanelPestana value="historial">
+          <HistorialSesiones />
         </PanelPestana>
         {admin && (
           <PanelPestana value="bloqueos">

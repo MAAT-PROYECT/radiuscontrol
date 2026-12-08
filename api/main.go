@@ -322,6 +322,9 @@ func (a *App) comandoOperador(ctx context.Context, usuario string) int {
 			RETURNING id`, usuario, hash, rolAdmin).Scan(&id); err != nil {
 			return err
 		}
+		if err := motivoCierre(ctx, tx, "acceso_de_emergencia", "consola del servidor"); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, `DELETE FROM sesiones WHERE operador_id = $1`, id)
 		return err
 	})
@@ -383,6 +386,7 @@ func (a *App) rutas() http.Handler {
 	m.HandleFunc("GET /api/sesiones", a.privado(a.listarSesiones))
 	m.HandleFunc("DELETE /api/sesiones/{id}", a.privado(a.revocarSesion))
 	m.HandleFunc("DELETE /api/sesiones", a.privado(a.cerrarOtrasSesiones))
+	m.HandleFunc("GET /api/sesiones/historial", a.privado(a.historialSesiones))
 	m.HandleFunc("GET /api/operadores", a.admin(a.listarOperadores))
 	m.HandleFunc("POST /api/operadores", a.admin(a.crearOperador))
 	m.HandleFunc("PUT /api/operadores/{id}", a.admin(a.editarOperador))

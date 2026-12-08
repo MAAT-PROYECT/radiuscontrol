@@ -263,6 +263,27 @@ export interface PaginaAutenticaciones {
   tamano: number;
 }
 
+// Una sesión del historial: salida es null mientras sigue abierta.
+export interface SesionHistorial {
+  id: number;
+  operador: string;
+  ip: string;
+  entrada: string;
+  salida: string | null;
+  motivo: string;
+  cerrada_por: string;
+  actual: boolean;
+}
+
+export interface PaginaHistorialSesiones {
+  sesiones: SesionHistorial[];
+  total: number;
+  pagina: number;
+  paginas: number;
+  tamano: number;
+  ahora: string;
+}
+
 export interface PaginaEventos {
   eventos: Evento[];
   total: number;

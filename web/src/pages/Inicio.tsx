@@ -89,8 +89,11 @@ function Indicador({
   aparte,
   pie,
   children,
+  destino,
 }: {
   titulo: string;
+  // Pantalla a la que lleva el cuadro al pulsarlo.
+  destino: string;
   icono: React.ComponentType<{ className?: string }>;
   tono?: "primario" | "ok" | "fallo" | "aviso";
   valor: React.ReactNode;
@@ -111,7 +114,12 @@ function Indicador({
     aviso: "bg-warning",
   }[tono];
   return (
-    <Card className="relative flex flex-col justify-between overflow-hidden p-4">
+    <Link
+      to={destino}
+      aria-label={`${titulo}: ver el detalle`}
+      className="group block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+    <Card className="relative flex h-full flex-col justify-between overflow-hidden p-4 transition-colors group-hover:border-primary/50 group-hover:bg-accent/30">
       <span aria-hidden="true" className={cn("pointer-events-none absolute -right-8 -top-10 size-28 rounded-full opacity-[0.12] blur-2xl", brillo)} />
       <div className="relative flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-muted-foreground">{titulo}</span>
@@ -132,6 +140,7 @@ function Indicador({
         ))}
       </div>
     </Card>
+    </Link>
   );
 }
 
@@ -322,6 +331,7 @@ export default function Inicio() {
         <Indicador
           titulo="Autenticaciones (24 h)"
           icono={KeyRound}
+          destino="/autenticaciones"
           valor={miles.format(total24)}
           aparte={<span className={datos.rechazados_24h > 0 && total24 > 0 && datos.aceptados_24h / total24 < 0.9 ? "text-warning" : "text-success"}>{exito}</span>}
           pie={[
@@ -332,6 +342,7 @@ export default function Inicio() {
         <Indicador
           titulo="Rechazos (24 h)"
           icono={ShieldAlert}
+          destino="/autenticaciones?resultado=rechazado"
           tono={datos.rechazados_24h > 0 ? "fallo" : "ok"}
           valor={<span className={datos.rechazados_24h > 0 ? "text-destructive" : undefined}>{miles.format(datos.rechazados_24h)}</span>}
           pie={[
@@ -342,6 +353,7 @@ export default function Inicio() {
         <Indicador
           titulo="Routers activos"
           icono={IconoRouter}
+          destino="/routers"
           tono="ok"
           valor={
             <>
@@ -358,6 +370,7 @@ export default function Inicio() {
         <Indicador
           titulo="Usuarios MikroTik activos"
           icono={Users}
+          destino="/usuarios"
           valor={
             <>
               {datos.usuarios_activos} <span className="text-base text-muted-foreground">/ {datos.usuarios_total}</span>

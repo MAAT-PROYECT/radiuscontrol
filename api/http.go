@@ -205,25 +205,35 @@ func (a *App) operadorDeSesion(r *http.Request) (*Operador, error) {
 // cerrarInactivas cierra las sesiones que llevan demasiado tiempo sin
 // actividad y lo deja anotado. Con sesionID distinto de cero, solo esa.
 func (a *App) cerrarInactivas(ctx context.Context, sesionID int64) {
-	filas, err := a.db.Query(ctx, `DELETE FROM sesiones s USING operadores o
-		WHERE o.id = s.operador_id AND s.ultima_actividad < now() - $1::interval AND ($2 = 0 OR s.id = $2)
-		RETURNING o.usuario, s.ip, s.ultima_actividad`, inactividadMax.String(), sesionID)
-	if err != nil {
-		log.Printf("no se pudieron cerrar las sesiones inactivas: %v", err)
-		return
-	}
 	type cerrada struct {
 		usuario, ip string
 		ultima      time.Time
 	}
 	var lista []cerrada
-	for filas.Next() {
-		var c cerrada
-		if err := filas.Scan(&c.usuario, &c.ip, &c.ultima); err == nil {
+	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+		if err := motivoCierre(ctx, tx, "inactividad", ""); err != nil {
+			return err
+		}
+		filas, err := tx.Query(ctx, `DELETE FROM sesiones s USING operadores o
+			WHERE o.id = s.operador_id AND s.ultima_actividad < now() - $1::interval AND ($2 = 0 OR s.id = $2)
+			RETURNING o.usuario, s.ip, s.ultima_actividad`, inactividadMax.String(), sesionID)
+		if err != nil {
+			return err
+		}
+		defer filas.Close()
+		for filas.Next() {
+			var c cerrada
+			if err := filas.Scan(&c.usuario, &c.ip, &c.ultima); err != nil {
+				return err
+			}
 			lista = append(lista, c)
 		}
+		return filas.Err()
+	})
+	if err != nil {
+		log.Printf("no se pudieron cerrar las sesiones inactivas: %v", err)
+		return
 	}
-	filas.Close()
 	for _, c := range lista {
 		a.auditar(ctx, c.usuario, c.ip, "sesion.cerrada_por_inactividad", "operador", map[string]any{
 			"motivo":           fmt.Sprintf("más de %d minutos sin actividad", int(inactividadMax.Minutes())),
@@ -232,10 +242,23 @@ func (a *App) cerrarInactivas(ctx context.Context, sesionID int64) {
 	}
 }
 
-// bucleSesiones cierra las sesiones inactivas aunque nadie vuelva a usarlas.
+// motivoCierre deja anotado en la transacción por qué se cierran las sesiones
+// que se borren en ella: el disparador de la migración 014 lo copia al
+// historial de sesiones. cerradaPor es quien las cierra, si no es su dueño.
+func motivoCierre(ctx context.Context, tx pgx.Tx, motivo, cerradaPor string) error {
+	_, err := tx.Exec(ctx, `SELECT set_config('rc.motivo_cierre', $1, true), set_config('rc.cerrada_por', $2, true)`,
+		motivo, cerradaPor)
+	return err
+}
+
+// bucleSesiones cierra las sesiones inactivas aunque nadie vuelva a usarlas, y
+// borra las que ya pasaron su caducidad para que el historial anote la salida.
 func (a *App) bucleSesiones(ctx context.Context) {
 	for {
 		a.cerrarInactivas(ctx, 0)
+		if _, err := a.db.Exec(ctx, `DELETE FROM sesiones WHERE expira <= now()`); err != nil {
+			log.Printf("no se pudieron borrar las sesiones caducadas: %v", err)
+		}
 		time.Sleep(30 * time.Second)
 	}
 }
@@ -406,8 +429,15 @@ func (a *App) verSesion(w http.ResponseWriter, r *http.Request, op *Operador) er
 
 func (a *App) cerrarSesion(w http.ResponseWriter, r *http.Request, op *Operador) error {
 	if c, err := r.Cookie(cookieSesion); err == nil {
-		if _, err := a.db.Exec(r.Context(), `DELETE FROM sesiones WHERE token_hash = $1`,
-			hashToken(c.Value)); err != nil {
+		ctx := r.Context()
+		err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+			if err := motivoCierre(ctx, tx, "cerrada", ""); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, `DELETE FROM sesiones WHERE token_hash = $1`, hashToken(c.Value))
+			return err
+		})
+		if err != nil {
 			return err
 		}
 	}

@@ -953,7 +953,62 @@ api GET /api/routers
 comprobar "Sesiones: cerrar las propias no toca las sesiones de otros operadores" \
     "$(codigo_es 200 && [ "$(docker compose exec -T postgres psql -U radiuscontrol -d radiuscontrol -At -c \
         "SELECT count(*) FROM sesiones s JOIN operadores o ON o.id = s.operador_id WHERE o.usuario NOT LIKE '%-automatica'")" = "$SESIONES_REALES" ]; echo $?)"
+
+# ---------- historial de sesiones: entrada, salida y motivo de cada cierre
+historial() { COOKIE="$COOKIE_ADMIN_PRUEBA"; api GET "/api/sesiones/historial?buscar=$SESIONES_PRUEBA&tamano=100"; }
+historial
+comprobar "Historial: las cuatro sesiones cerradas quedan con su entrada y su salida" \
+    "$(codigo_es 200 && printf '%s' "$CUERPO" | jq -e --arg u "$SESIONES_PRUEBA" '[.sesiones[] | select(.operador == $u)] | length == 4 and all(.[]; .salida != null and .salida >= .entrada)' >/dev/null; echo $?)" "$CUERPO"
+comprobar "Historial: dos cerradas desde otra sesión y dos por inactividad" \
+    "$(printf '%s' "$CUERPO" | jq -e '([.sesiones[] | select(.motivo == "revocada")] | length == 2) and ([.sesiones[] | select(.motivo == "inactividad")] | length == 2)' >/dev/null; echo $?)" \
+    "$(printf '%s' "$CUERPO" | jq -c '[.sesiones[] | {motivo, cerrada_por}]')"
+
+entrar "$SESIONES_PRUEBA" "$SESIONES_CLAVE"
+OCULTAR+=("$SESION")
+COOKIE="$SESION"
+api DELETE /api/sesion
+historial
+comprobar "Historial: salir con «Cerrar sesión» queda como cerrada por la persona" \
+    "$(printf '%s' "$CUERPO" | jq -e '.sesiones[0].motivo == "cerrada" and .sesiones[0].salida != null' >/dev/null; echo $?)" \
+    "$(printf '%s' "$CUERPO" | jq -c '.sesiones[0]')"
+
+entrar "$SESIONES_PRUEBA" "$SESIONES_CLAVE"
+OCULTAR+=("$SESION")
+COOKIE="$COOKIE_ADMIN_PRUEBA"
+api GET /api/sesiones
+ID_REVOCAR="$(printf '%s' "$CUERPO" | jq -r --arg u "$SESIONES_PRUEBA" '[.[] | select(.operador == $u)][0].id')"
+api DELETE "/api/sesiones/$ID_REVOCAR"
+historial
+comprobar "Historial: una sesión cerrada por un administrador anota quién la cerró" \
+    "$(printf '%s' "$CUERPO" | jq -e --arg a "$ADMIN_PRUEBA" '.sesiones[0].motivo == "revocada" and .sesiones[0].cerrada_por == $a' >/dev/null; echo $?)" \
+    "$(printf '%s' "$CUERPO" | jq -c '.sesiones[0] | {motivo, cerrada_por}')"
+
+entrar "$SESIONES_PRUEBA" "$SESIONES_CLAVE"
+OCULTAR+=("$SESION")
+sql "UPDATE sesiones s SET expira = now() - interval '1 minute' FROM operadores o WHERE o.id = s.operador_id AND o.usuario = '$SESIONES_PRUEBA'" >/dev/null
+for _ in $(seq 1 45); do
+    [ "$(sql "SELECT count(*) FROM sesiones s JOIN operadores o ON o.id = s.operador_id WHERE o.usuario = '$SESIONES_PRUEBA'")" = 0 ] && break
+    sleep 1
+done
+historial
+comprobar "Historial: una sesión que pasa sus 12 horas queda como caducada, con la salida en su caducidad" \
+    "$(printf '%s' "$CUERPO" | jq -e '.sesiones[0].motivo == "caducada" and .sesiones[0].salida != null' >/dev/null; echo $?)" \
+    "$(printf '%s' "$CUERPO" | jq -c '.sesiones[0] | {motivo, entrada, salida}')"
+
+entrar "$SESIONES_PRUEBA" "$SESIONES_CLAVE"
+OCULTAR+=("$SESION")
+COOKIE="$SESION"
+api GET /api/sesiones/historial
+comprobar "Historial: una cuenta de solo lectura ve solo su historial, con la sesión actual abierta" \
+    "$(codigo_es 200 && printf '%s' "$CUERPO" | jq -e --arg u "$SESIONES_PRUEBA" 'all(.sesiones[]; .operador == $u) and .sesiones[0].actual and .sesiones[0].salida == null' >/dev/null; echo $?)" \
+    "$(printf '%s' "$CUERPO" | jq -c '[.sesiones[] | {operador, actual, salida}][:3]')"
+
+COOKIE="$COOKIE_ADMIN_PRUEBA"
 api DELETE "/api/operadores/$SESIONES_ID"
+historial
+comprobar "Historial: al eliminar un operador su sesión abierta se cierra y el historial se conserva" \
+    "$(printf '%s' "$CUERPO" | jq -e --arg a "$ADMIN_PRUEBA" '.sesiones[0].motivo == "operador_eliminado" and .sesiones[0].cerrada_por == $a and .total >= 8' >/dev/null; echo $?)" \
+    "$(printf '%s' "$CUERPO" | jq -c '{total, ultima: .sesiones[0] | {motivo, cerrada_por}}')"
 
 # ---------------------------------------------------------------- bloqueo por cuenta
 CUENTA_PRUEBA="operador-bloqueo-automatica"
@@ -1445,7 +1500,7 @@ aplicar
 comprobar "Limpieza: datos de prueba borrados y configuración aplicada" "$?"
 docker exec "$RADIUS" rm -f /tmp/secreto /tmp/secreto-malo /tmp/secreto-raro /tmp/secreto-b
 api DELETE /api/sesion
-docker compose exec -T postgres psql -q -U radiuscontrol -d radiuscontrol -c     "DELETE FROM descartes WHERE ip LIKE '127.%'; DELETE FROM accesos_servidor WHERE red IN ($REDES_ACC_SQL); DELETE FROM auditoria WHERE accion LIKE 'servidor.acceso%' AND (objeto LIKE '% $RED_ACC_A' OR objeto LIKE '% $RED_ACC_B' OR objeto LIKE '% $RED_ACC_SSH'); DELETE FROM autenticaciones WHERE router_nombre LIKE '$ROUTER_PRUEBA%' OR usuario LIKE '$USUARIO_PRUEBA%' OR usuario IN ('no-existe', 'DEFAULT', '$MARCA_ANTIGUA', '$MARCA_RECIENTE'); DELETE FROM purgas WHERE operador = '$ADMIN_PRUEBA'; DELETE FROM operadores WHERE usuario = '$ADMIN_PRUEBA'; DELETE FROM intentos_ip WHERE ip IN ('$IP_PRUEBA', '$IP_ATACANTE', '$IP_PUBLICA') OR ip LIKE '192.0.2.2%'; DELETE FROM auditoria WHERE ip LIKE '192.0.2.2%' OR operador IN ('operador-bloqueo-automatica', 'operador-sesiones-automatica') OR objeto IN ('operador-bloqueo-automatica', 'operador-sesiones-automatica', 'todas las demás'); DELETE FROM auditoria WHERE operador IN ('$OPERADOR_PRUEBA', '$ADMIN_PRUEBA', 'prueba-direccion-fingida', 'usuario-que-no-existe', '$MARCA_ANTIGUA', '$MARCA_RECIENTE') OR ip IN ('$IP_PRUEBA', '$IP_ATACANTE') OR objeto IN ('$IP_ATACANTE', '$IP_PRUEBA') OR objeto = '$ADMIN_PRUEBA' OR objeto IN ('$OPERADOR_PRUEBA', 'Empresa de prueba') OR objeto LIKE '$ROUTER_PRUEBA%' OR objeto LIKE '$USUARIO_PRUEBA%' OR (accion = 'accesos.cambio_masivo' AND operador = '$ADMIN_PRUEBA'); DELETE FROM empresas e WHERE e.nombre IN ('Empresa de prueba', '$EMPRESA_ACCESOS') AND NOT EXISTS (SELECT 1 FROM routers r WHERE r.empresa_id = e.id)" >/dev/null 2>&1
+docker compose exec -T postgres psql -q -U radiuscontrol -d radiuscontrol -c     "DELETE FROM descartes WHERE ip LIKE '127.%'; DELETE FROM accesos_servidor WHERE red IN ($REDES_ACC_SQL); DELETE FROM auditoria WHERE accion LIKE 'servidor.acceso%' AND (objeto LIKE '% $RED_ACC_A' OR objeto LIKE '% $RED_ACC_B' OR objeto LIKE '% $RED_ACC_SSH'); DELETE FROM autenticaciones WHERE router_nombre LIKE '$ROUTER_PRUEBA%' OR usuario LIKE '$USUARIO_PRUEBA%' OR usuario IN ('no-existe', 'DEFAULT', '$MARCA_ANTIGUA', '$MARCA_RECIENTE'); DELETE FROM purgas WHERE operador = '$ADMIN_PRUEBA'; DELETE FROM operadores WHERE usuario = '$ADMIN_PRUEBA'; DELETE FROM historial_sesiones WHERE operador LIKE '%-automatica' OR operador IN ('$ADMIN_PRUEBA', '$OPERADOR_PRUEBA'); DELETE FROM intentos_ip WHERE ip IN ('$IP_PRUEBA', '$IP_ATACANTE', '$IP_PUBLICA') OR ip LIKE '192.0.2.2%'; DELETE FROM auditoria WHERE ip LIKE '192.0.2.2%' OR operador IN ('operador-bloqueo-automatica', 'operador-sesiones-automatica') OR objeto IN ('operador-bloqueo-automatica', 'operador-sesiones-automatica', 'todas las demás'); DELETE FROM auditoria WHERE operador IN ('$OPERADOR_PRUEBA', '$ADMIN_PRUEBA', 'prueba-direccion-fingida', 'usuario-que-no-existe', '$MARCA_ANTIGUA', '$MARCA_RECIENTE') OR ip IN ('$IP_PRUEBA', '$IP_ATACANTE') OR objeto IN ('$IP_ATACANTE', '$IP_PRUEBA') OR objeto = '$ADMIN_PRUEBA' OR objeto IN ('$OPERADOR_PRUEBA', 'Empresa de prueba') OR objeto LIKE '$ROUTER_PRUEBA%' OR objeto LIKE '$USUARIO_PRUEBA%' OR (accion = 'accesos.cambio_masivo' AND operador = '$ADMIN_PRUEBA'); DELETE FROM empresas e WHERE e.nombre IN ('Empresa de prueba', '$EMPRESA_ACCESOS') AND NOT EXISTS (SELECT 1 FROM routers r WHERE r.empresa_id = e.id)" >/dev/null 2>&1
 
 anotar ""
 anotar "Evidencia: $EVIDENCIA"

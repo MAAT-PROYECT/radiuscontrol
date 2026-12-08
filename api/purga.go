@@ -154,6 +154,11 @@ func (a *App) borrarAntiguos(ctx context.Context, diasAutenticaciones, diasActiv
 		return err
 	}
 	p.Actividad += ct.RowsAffected()
+	// El historial de sesiones se conserva lo mismo que el registro de actividad.
+	if _, err := a.db.Exec(ctx, `DELETE FROM historial_sesiones WHERE salida < now() - make_interval(days => $1)`,
+		diasActividad); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -274,6 +279,10 @@ func (a *App) vaciarRegistros(w http.ResponseWriter, r *http.Request, op *Operad
 			return err
 		}
 		p.Actividad = ct.RowsAffected()
+		if _, err := a.db.Exec(ctx, `DELETE FROM historial_sesiones WHERE salida < now() - make_interval(days => $1)`,
+			in.Dias); err != nil {
+			return err
+		}
 	}
 	if despues, err := usoDisco(a.cfg.DirRegistro); err == nil {
 		p.DiscoDespues = despues.Porcentaje

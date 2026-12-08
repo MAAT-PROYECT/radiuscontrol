@@ -1,5 +1,6 @@
 import { Pencil } from "lucide-react";
 import * as React from "react";
+import { useSearchParams } from "react-router-dom";
 import { Ayuda, Card, Copiable, EstadoVacio, Input, Paginacion, Punto, Select, Table, Td, ThOrden, useOrden } from "@/components/ui";
 import { ModalOrigen, type BorradorOrigen } from "@/components/Origenes";
 import { BotonVaciar } from "@/components/Vaciar";
@@ -36,7 +37,12 @@ export default function Autenticaciones() {
   const [borrador, setBorrador] = React.useState<BorradorOrigen | null>(null);
   const { routerId } = useFiltro();
   const [datos, setDatos] = React.useState<PaginaAutenticaciones | null>(null);
-  const [resultado, setResultado] = React.useState("");
+  // Inicio enlaza aquí con ?resultado=rechazado para abrir ya filtrado.
+  const [parametros] = useSearchParams();
+  const [resultado, setResultado] = React.useState(() => {
+    const r = parametros.get("resultado") ?? "";
+    return r === "aceptado" || r === "rechazado" || r === "sondeo" ? r : "";
+  });
   const [buscar, setBuscar] = React.useState("");
   const [pagina, setPagina] = React.useState(1);
   const [tamano, setTamano] = React.useState(25);

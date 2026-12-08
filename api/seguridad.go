@@ -111,6 +111,9 @@ func (a *App) cambiarMiClave(w http.ResponseWriter, r *http.Request, op *Operado
 			return err
 		}
 		// Las demás sesiones de esta cuenta dejan de valer.
+		if err := motivoCierre(ctx, tx, "clave_cambiada", ""); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, `DELETE FROM sesiones WHERE operador_id = $1 AND id <> $2`, op.ID, op.SesionID)
 		return err
 	})
@@ -352,6 +355,9 @@ func (a *App) editarOperador(w http.ResponseWriter, r *http.Request, op *Operado
 			return err
 		}
 		if !activo {
+			if err := motivoCierre(ctx, tx, "operador_suspendido", op.Usuario); err != nil {
+				return err
+			}
 			_, err = tx.Exec(ctx, `DELETE FROM sesiones WHERE operador_id = $1`, id)
 		}
 		return err
@@ -385,6 +391,10 @@ func (a *App) borrarOperador(w http.ResponseWriter, r *http.Request, op *Operado
 		}
 		if otros == 0 {
 			return malo("Debe quedar al menos un administrador activo.")
+		}
+		// Sus sesiones se borran en cascada con el operador.
+		if err := motivoCierre(ctx, tx, "operador_eliminado", op.Usuario); err != nil {
+			return err
 		}
 		err = tx.QueryRow(ctx, `DELETE FROM operadores WHERE id = $1 RETURNING usuario`, id).Scan(&usuario)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -421,6 +431,9 @@ func (a *App) restablecerOperador(w http.ResponseWriter, r *http.Request, op *Op
 			return noEncontrado()
 		}
 		if err != nil {
+			return err
+		}
+		if err := motivoCierre(ctx, tx, "clave_cambiada", op.Usuario); err != nil {
 			return err
 		}
 		_, err = tx.Exec(ctx, `DELETE FROM sesiones WHERE operador_id = $1 AND id <> $2`, id, op.SesionID)
@@ -515,12 +528,19 @@ func (a *App) revocarSesion(w http.ResponseWriter, r *http.Request, op *Operador
 		return err
 	}
 	var usuario string
-	err = a.db.QueryRow(r.Context(), `DELETE FROM sesiones s USING operadores o
-		WHERE o.id = s.operador_id AND s.id = $1 AND ($2 OR s.operador_id = $3) RETURNING o.usuario`,
-		id, op.Rol == rolAdmin, op.ID).Scan(&usuario)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return noEncontrado()
-	}
+	ctx := r.Context()
+	err = pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+		if err := motivoCierre(ctx, tx, "revocada", op.Usuario); err != nil {
+			return err
+		}
+		err := tx.QueryRow(ctx, `DELETE FROM sesiones s USING operadores o
+			WHERE o.id = s.operador_id AND s.id = $1 AND ($2 OR s.operador_id = $3) RETURNING o.usuario`,
+			id, op.Rol == rolAdmin, op.ID).Scan(&usuario)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return noEncontrado()
+		}
+		return err
+	})
 	if err != nil {
 		return err
 	}
@@ -532,14 +552,94 @@ func (a *App) revocarSesion(w http.ResponseWriter, r *http.Request, op *Operador
 // cerrarOtrasSesiones cierra todas las sesiones menos la que hace la petición.
 // Un administrador cierra las de todos los operadores; los demás, las suyas.
 func (a *App) cerrarOtrasSesiones(w http.ResponseWriter, r *http.Request, op *Operador) error {
-	ct, err := a.db.Exec(r.Context(), `DELETE FROM sesiones WHERE id <> $1 AND ($2 OR operador_id = $3)`,
-		op.SesionID, op.Rol == rolAdmin, op.ID)
+	ctx := r.Context()
+	var cerradas int64
+	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+		if err := motivoCierre(ctx, tx, "revocada", op.Usuario); err != nil {
+			return err
+		}
+		ct, err := tx.Exec(ctx, `DELETE FROM sesiones WHERE id <> $1 AND ($2 OR operador_id = $3)`,
+			op.SesionID, op.Rol == rolAdmin, op.ID)
+		cerradas = ct.RowsAffected()
+		return err
+	})
 	if err != nil {
 		return err
 	}
 	a.auditar(r.Context(), op.Usuario, ipCliente(r), "sesion.revocada", "todas las demás",
-		map[string]any{"cerradas": ct.RowsAffected()})
-	escribirJSON(w, http.StatusOK, map[string]any{"cerradas": ct.RowsAffected()})
+		map[string]any{"cerradas": cerradas})
+	escribirJSON(w, http.StatusOK, map[string]any{"cerradas": cerradas})
+	return nil
+}
+
+// historialSesiones lista, de la más reciente a la más antigua, cuándo entró y
+// cuándo salió cada operador y por qué se cerró la sesión. Un administrador ve
+// las de todos; los demás, solo las suyas.
+func (a *App) historialSesiones(w http.ResponseWriter, r *http.Request, op *Operador) error {
+	q := r.URL.Query()
+	tamano, _ := strconv.Atoi(q.Get("tamano"))
+	if tamano <= 0 || tamano > 100 {
+		tamano = 25
+	}
+	pagina, _ := strconv.Atoi(q.Get("pagina"))
+	if pagina < 1 {
+		pagina = 1
+	}
+	buscar := strings.TrimSpace(q.Get("buscar"))
+	if len(buscar) > largoBuscar {
+		return malo("La búsqueda es demasiado larga.")
+	}
+	const filtro = `($1 OR operador = $2) AND ($3 = '' OR operador ILIKE '%' || $3 || '%' OR ip LIKE $3 || '%')`
+
+	ctx := r.Context()
+	var total int
+	if err := a.db.QueryRow(ctx, `SELECT count(*) FROM historial_sesiones WHERE `+filtro,
+		op.Rol == rolAdmin, op.Usuario, buscar).Scan(&total); err != nil {
+		return err
+	}
+	paginas := (total + tamano - 1) / tamano
+	if paginas < 1 {
+		paginas = 1
+	}
+	if pagina > paginas {
+		pagina = paginas
+	}
+
+	filas, err := a.db.Query(ctx, `SELECT sesion_id, operador, ip, entrada, salida,
+			coalesce(motivo, ''), coalesce(cerrada_por, '')
+		FROM historial_sesiones WHERE `+filtro+`
+		ORDER BY entrada DESC, sesion_id DESC LIMIT $4 OFFSET $5`,
+		op.Rol == rolAdmin, op.Usuario, buscar, tamano, (pagina-1)*tamano)
+	if err != nil {
+		return err
+	}
+	defer filas.Close()
+	type sesion struct {
+		ID         int64      `json:"id"`
+		Operador   string     `json:"operador"`
+		IP         string     `json:"ip"`
+		Entrada    time.Time  `json:"entrada"`
+		Salida     *time.Time `json:"salida"`
+		Motivo     string     `json:"motivo"`
+		CerradaPor string     `json:"cerrada_por"`
+		Actual     bool       `json:"actual"`
+	}
+	lista := []sesion{}
+	for filas.Next() {
+		var s sesion
+		if err := filas.Scan(&s.ID, &s.Operador, &s.IP, &s.Entrada, &s.Salida, &s.Motivo, &s.CerradaPor); err != nil {
+			return err
+		}
+		s.Actual = s.ID == op.SesionID
+		lista = append(lista, s)
+	}
+	if err := filas.Err(); err != nil {
+		return err
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{
+		"sesiones": lista, "total": total, "pagina": pagina, "paginas": paginas, "tamano": tamano,
+		"ahora": time.Now(),
+	})
 	return nil
 }
 
