@@ -63,7 +63,9 @@ En todas las tablas:
 ### Inicio
 
 - Autenticaciones y rechazos de las últimas 24 horas, routers activos y usuarios activos.
-  Los sondeos sin clave (ver Autenticaciones) no cuentan en ninguna estadística.
+  Los sondeos sin clave (ver Autenticaciones) no cuentan en ninguna estadística. Cada
+  cuadro lleva a su pantalla al pulsarlo: Autenticaciones, Autenticaciones ya filtrada por
+  «Rechazados», Routers y Usuarios MikroTik.
 - Gráfico de logins aceptados y rechazados de la última hora, de las últimas 12 o de las
   últimas 24: un pico de rechazos delata a alguien o algo reintentando.
 - Los últimos intentos, quién entra más, a quién se rechaza más, desde qué dirección y por
@@ -164,8 +166,8 @@ y **Accesos**, **Mantenimiento** y **Migración** (solo administradores).
 ### Seguridad
 
 Organizada en pestañas, que se recuerdan mientras dure la sesión: **Operadores**,
-**Sesiones**, **Bloqueos** y **Actividad**. Una cuenta de solo lectura ve **Mi cuenta** y
-**Sesiones**.
+**Sesiones**, **Historial**, **Bloqueos** y **Actividad**. Una cuenta de solo lectura ve
+**Mi cuenta**, **Sesiones** e **Historial** (solo el suyo).
 
 - Operadores del panel con dos roles: administrador y solo lectura.
 - Verificación en dos pasos (TOTP) con código QR.
@@ -178,7 +180,14 @@ Organizada en pestañas, que se recuerdan mientras dure la sesión: **Operadores
 - La contraseña de un usuario MikroTik y el secreto de un router solo los puede ver un
   administrador, y cada consulta queda anotada con quién la hizo y desde dónde.
 - Sesiones abiertas a la vista, con cierre individual o de todas las demás. Una sesión se
-  cierra sola tras 30 minutos sin actividad.
+  cierra sola tras 30 minutos sin actividad y caduca a las 12 horas.
+- Historial de sesiones: cuándo entró y cuándo salió cada operador, desde qué dirección,
+  cuánto tiempo estuvo conectado y por qué terminó la sesión (cerró él, 30 minutos sin
+  actividad, caducó, la cerró otro operador —con su nombre—, cambio de contraseña, acceso
+  de emergencia, operador suspendido o eliminado). Las sesiones abiertas aparecen como
+  «Abierta» y su tiempo sigue contando. La salida la anota un disparador de PostgreSQL al
+  borrarse la sesión, así que no se escapa ninguna forma de cierre. Se conserva lo mismo
+  que el registro de actividad y se vacía con él.
 - Registro de actividad: accesos, intentos fallidos y cada cambio, con quién y desde dónde.
   El detalle de cada evento se lee en frases («Sin doble factor», «De 5780920 a 21d06a5»).
 
