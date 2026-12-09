@@ -58,7 +58,7 @@ function salidaSesion(a: Autenticacion) {
     case "cerrada":
       // Fecha y motivo en una línea, para que la fila no crezca.
       return (
-        <span className="flex items-baseline gap-2" title={a.motivo_salida ? motivoSalidaRouter(a.motivo_salida) : undefined}>
+        <span className="flex items-baseline justify-center gap-2" title={a.motivo_salida ? motivoSalidaRouter(a.motivo_salida) : undefined}>
           <span className="text-muted-foreground">{a.salida ? fecha(a.salida) : "—"}</span>
           {a.motivo_salida && <span className="font-sans text-xs text-muted-foreground/80">{motivoSalidaRouter(a.motivo_salida)}</span>}
         </span>
@@ -248,7 +248,7 @@ export default function Autenticaciones() {
       {/* Visor de registros: fondo de consola, letra monoespaciada y los
           rechazos señalados en rojo para que salten a la vista. */}
       <Card className="overflow-hidden bg-consola">
-        <Table id="autenticaciones" ordenLocal={false} ocultas={ocultas} className="text-[13px] [&_td]:px-3 [&_th]:px-3">
+        <Table id="autenticaciones" ordenLocal={false} ocultas={ocultas} className="text-[13px] [&_td]:px-3 [&_th]:px-3 [&_th]:text-center">
           <thead>
             <tr>
               <ThOrden campo="fecha" orden={orden} onOrden={ordenar}>
@@ -274,7 +274,7 @@ export default function Autenticaciones() {
               <ThOrden campo="metodo" orden={orden} onOrden={ordenar}>
                 Método
               </ThOrden>
-              <ThOrden campo="detalle" orden={orden} onOrden={ordenar} className="text-center">
+              <ThOrden campo="detalle" orden={orden} onOrden={ordenar}>
                 Grupo o motivo
               </ThOrden>
             </tr>
@@ -305,37 +305,37 @@ export default function Autenticaciones() {
               const sondeo = a.resultado === "sondeo";
               return (
                 <tr key={a.id} className={cn(rechazado && "shadow-[inset_2px_0_0_hsl(var(--destructive))]")}>
-                  <Td className="whitespace-nowrap py-1.5 tabular-nums text-muted-foreground">{fecha(a.fecha)}</Td>
-                  <Td className="whitespace-nowrap py-1.5">
+                  <Td className="whitespace-nowrap py-1.5 tabular-nums text-muted-foreground text-center">{fecha(a.fecha)}</Td>
+                  <Td className="whitespace-nowrap py-1.5 text-center">
                     {sondeo ? (
                       <Punto className="text-[13px]" tono="muted" title="Petición con la contraseña vacía: el cliente SSH la envía al abrir la conexión, antes del login">Sondeo</Punto>
                     ) : (
                       <Punto className="text-[13px]" tono={rechazado ? "destructive" : "success"}>{rechazado ? "Rechazado" : "Aceptado"}</Punto>
                     )}
                   </Td>
-                  <Td className="py-1.5 font-semibold">
-                    <span className="block max-w-[14rem] truncate" title={a.usuario}>
+                  <Td className="py-1.5 font-semibold text-center">
+                    <span className="mx-auto block max-w-[14rem] truncate" title={a.usuario}>
                       {a.usuario || "—"}
                     </span>
                   </Td>
-                  <Td className="whitespace-nowrap py-1.5 tabular-nums">{salidaSesion(a)}</Td>
-                  <Td className="whitespace-nowrap py-1.5 tabular-nums">{tiempoSesion(a, datos?.ahora)}</Td>
-                  <Td className="whitespace-nowrap py-1.5">
+                  <Td className="whitespace-nowrap py-1.5 tabular-nums text-center">{salidaSesion(a)}</Td>
+                  <Td className="whitespace-nowrap py-1.5 tabular-nums text-center">{tiempoSesion(a, datos?.ahora)}</Td>
+                  <Td className="whitespace-nowrap py-1.5 text-center">
                     {/* Nombre e IP en una línea: filas de una sola altura. */}
-                    <div className="flex items-baseline gap-2">
+                    <div className="flex items-baseline justify-center gap-2">
                       <span className="max-w-[13rem] truncate font-sans" title={a.router || a.nas_identifier || undefined}>
                         {a.router || a.nas_identifier || "—"}
                       </span>
                       <Copiable texto={a.ip_origen} className="text-xs text-muted-foreground" />
                     </div>
                   </Td>
-                  <Td className="py-1.5 font-sans">
-                    <span className="block max-w-[12rem] truncate" title={a.empresa || undefined}>
+                  <Td className="py-1.5 font-sans text-center">
+                    <span className="mx-auto block max-w-[12rem] truncate" title={a.empresa || undefined}>
                       {a.empresa || "—"}
                     </span>
                   </Td>
-                  <Td className="whitespace-nowrap py-1.5">
-                    <div className="group/origen flex items-baseline gap-1">
+                  <Td className="whitespace-nowrap py-1.5 text-center">
+                    <div className="group/origen flex items-baseline justify-center gap-1">
                       <Copiable texto={a.origen} />
                       {a.origen_nombre && (
                         <span className="max-w-[10rem] truncate font-sans text-xs text-muted-foreground" title={a.origen_nombre}>
@@ -355,7 +355,7 @@ export default function Autenticaciones() {
                       )}
                     </div>
                   </Td>
-                  <Td className="whitespace-nowrap py-1.5">{a.metodo || "—"}</Td>
+                  <Td className="whitespace-nowrap py-1.5 text-center">{a.metodo || "—"}</Td>
                   <Td className="py-1.5 text-center">
                     {sondeo ? (
                       <span className="mx-auto block max-w-[18rem] truncate font-sans text-muted-foreground" title="Contraseña vacía al abrir la conexión. No es un intento fallido.">
