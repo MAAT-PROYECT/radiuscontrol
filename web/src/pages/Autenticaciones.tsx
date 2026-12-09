@@ -248,7 +248,7 @@ export default function Autenticaciones() {
       {/* Visor de registros: fondo de consola, letra monoespaciada y los
           rechazos señalados en rojo para que salten a la vista. */}
       <Card className="overflow-hidden bg-consola">
-        <Table id="autenticaciones" ordenLocal={false} ocultas={ocultas} className="text-[13px]">
+        <Table id="autenticaciones" ordenLocal={false} ocultas={ocultas} className="text-[13px] [&_td]:px-3 [&_th]:px-3">
           <thead>
             <tr>
               <ThOrden campo="fecha" orden={orden} onOrden={ordenar}>
