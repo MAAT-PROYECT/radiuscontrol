@@ -615,11 +615,15 @@ export function Th({
   sinOrden: _sinOrden,
   ancho,
   children,
+  style,
   ...props
 }: React.ThHTMLAttributes<HTMLTableCellElement> & { sinOrden?: boolean; ancho?: number }) {
   return (
     <th
       className={cn("h-9 whitespace-nowrap bg-muted/40 px-4 text-left align-middle text-[11px] font-semibold uppercase tracking-wider text-muted-foreground first:rounded-tl-lg last:rounded-tr-lg", className)}
+      // Con ancho fijado, el th lo declara también (sin contar el relleno): si
+      // no, la tabla reparte el espacio sobrante y la columna crece sola.
+      style={ancho === undefined ? style : { ...style, width: ancho, boxSizing: "content-box" }}
       {...props}
     >
       <ConAncho ancho={ancho}>{children}</ConAncho>
@@ -635,10 +639,12 @@ const ANCHO_MINIMO = 40;
 // contenido va en un bloque de ese ancho exacto; lo que no cabe se corta con «…».
 // Los elementos absolutos (asa, tirador) quedan fuera porque se posicionan
 // respecto a la celda, no a este bloque.
+// El bloque está siempre (display: contents si no hay ancho): si apareciera al
+// fijar el ancho, React volvería a montar el contenido y el tirador perdería el
+// arrastre a mitad.
 function ConAncho({ ancho, children }: { ancho?: number; children: React.ReactNode }) {
-  if (ancho === undefined) return <>{children}</>;
   return (
-    <div style={{ width: ancho }} className="overflow-hidden text-ellipsis whitespace-nowrap">
+    <div style={ancho === undefined ? undefined : { width: ancho }} className={ancho === undefined ? "contents" : "overflow-hidden text-ellipsis whitespace-nowrap"}>
       {children}
     </div>
   );
