@@ -58,7 +58,7 @@ function salidaSesion(a: Autenticacion) {
     case "cerrada":
       // Fecha y motivo en una línea, para que la fila no crezca.
       return (
-        <span className="flex items-baseline justify-center gap-2" title={a.motivo_salida ? motivoSalidaRouter(a.motivo_salida) : undefined}>
+        <span className="flex items-baseline gap-2 [justify-content:safe_center]" title={a.motivo_salida ? motivoSalidaRouter(a.motivo_salida) : undefined}>
           <span className="text-muted-foreground">{a.salida ? fecha(a.salida) : "—"}</span>
           {a.motivo_salida && <span className="font-sans text-xs text-muted-foreground/80">{motivoSalidaRouter(a.motivo_salida)}</span>}
         </span>
@@ -322,8 +322,8 @@ export default function Autenticaciones() {
                   <Td className="whitespace-nowrap py-1.5 tabular-nums text-center">{tiempoSesion(a, datos?.ahora)}</Td>
                   <Td className="whitespace-nowrap py-1.5 text-center">
                     {/* Nombre e IP en una línea: filas de una sola altura. */}
-                    <div className="flex items-baseline justify-center gap-2">
-                      <span className="max-w-[13rem] truncate font-sans" title={a.router || a.nas_identifier || undefined}>
+                    <div className="flex items-baseline gap-2 [justify-content:safe_center]">
+                      <span className="min-w-0 max-w-[13rem] truncate font-sans" title={a.router || a.nas_identifier || undefined}>
                         {a.router || a.nas_identifier || "—"}
                       </span>
                       <Copiable flotante texto={a.ip_origen} className="text-xs text-muted-foreground" />
