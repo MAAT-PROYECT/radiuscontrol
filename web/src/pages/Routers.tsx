@@ -369,7 +369,7 @@ export default function Routers() {
               <ThOrden campo="secreto" orden={orden} onOrden={ordenarPor}>
                 Secreto rotado
               </ThOrden>
-              <Th sinOrden className="text-center">Acciones</Th>
+              <Th sinOrden className="w-px text-center">Acciones</Th>
             </tr>
           </thead>
           {visibles?.length === 0 && (

@@ -173,7 +173,7 @@ function Operadores() {
             <Th>Rol</Th>
             <Th>Estado</Th>
             <Th>Último acceso</Th>
-            <Th sinOrden className="text-center">Acciones</Th>
+            <Th sinOrden className="w-px text-center">Acciones</Th>
           </tr>
         </thead>
         <tbody>
@@ -346,7 +346,7 @@ function Sesiones() {
             <Th>Abierta</Th>
             <Th>Última actividad</Th>
             <Th>Caduca como máximo</Th>
-            <Th sinOrden className="text-center">Acciones</Th>
+            <Th sinOrden className="w-px text-center">Acciones</Th>
           </tr>
         </thead>
         <tbody>
@@ -557,7 +557,7 @@ function Bloqueos({ onCambio }: { onCambio: number }) {
             <Th>Bloqueado</Th>
             <Th>Intentos fallidos</Th>
             <Th>Hasta</Th>
-            <Th sinOrden className="text-center">Acciones</Th>
+            <Th sinOrden className="w-px text-center">Acciones</Th>
           </tr>
         </thead>
         <tbody>

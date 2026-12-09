@@ -329,7 +329,7 @@ export default function Usuarios() {
               <ThOrden campo="clave" orden={orden} onOrden={ordenarPor}>
                 Contraseña cambiada
               </ThOrden>
-              <Th sinOrden className="text-center">Acciones</Th>
+              <Th sinOrden className="w-px text-center">Acciones</Th>
             </tr>
           </thead>
           {visibles?.length === 0 && (
