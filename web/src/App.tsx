@@ -227,7 +227,10 @@ function Marco({ children }: { children: React.ReactNode }) {
           del contenido, sin moverlo. El hueco de la franja lo guarda este
           separador. En el teléfono sigue siendo la fila de arriba. */}
       <div className="hidden md:block md:w-16 md:shrink-0" aria-hidden="true" />
-      <aside className="group/barra peer/barra border-b bg-card md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:w-16 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r md:transition-[width,box-shadow] md:delay-100 md:duration-300 md:ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:w-[240px] md:hover:delay-150 md:hover:border-foreground/10 md:hover:shadow-[12px_0_40px_-8px_rgb(0_0_0/0.5)] md:has-[:focus-visible]:w-[240px] md:has-[:focus-visible]:delay-0 md:has-[:focus-visible]:border-foreground/10 md:has-[:focus-visible]:shadow-[12px_0_40px_-8px_rgb(0_0_0/0.5)] motion-reduce:transition-none">
+      {/* Fondo con un degradado diagonal hacia un tinte violeta (--menu-tinte) y
+          opciones que se rellenan de azul y se levantan 1 px al pasar el ratón:
+          detalles de la tarjeta «terrible-gecko-91» de Uiverse (Na3ar-17, MIT). */}
+      <aside className="group/barra peer/barra border-b bg-card md:bg-[linear-gradient(139deg,hsl(var(--card))_0%,hsl(var(--card))_40%,hsl(var(--menu-tinte))_100%)] md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:w-16 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r md:transition-[width,box-shadow] md:delay-100 md:duration-300 md:ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:w-[240px] md:hover:delay-150 md:hover:border-foreground/10 md:hover:shadow-[12px_0_40px_-8px_rgb(0_0_0/0.5)] md:has-[:focus-visible]:w-[240px] md:has-[:focus-visible]:delay-0 md:has-[:focus-visible]:border-foreground/10 md:has-[:focus-visible]:shadow-[12px_0_40px_-8px_rgb(0_0_0/0.5)] motion-reduce:transition-none">
         <div className="flex items-center gap-2.5 px-4 md:h-[56px] md:shrink-0 md:border-b md:px-[22px] max-md:py-3">
           <ShieldCheck className="size-5 shrink-0 text-primary" aria-hidden="true" />
           <div className={cn("whitespace-nowrap leading-tight", soloDesplegada)}>
@@ -237,7 +240,7 @@ function Marco({ children }: { children: React.ReactNode }) {
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-2 scrollbar-none [mask-image:linear-gradient(to_right,black_85%,transparent_100%)] md:[mask-image:none] md:flex-col md:gap-0 md:overflow-visible md:px-3 md:py-3">
           {grupos.map((g) => (
-            <div key={g.titulo} className="flex gap-1 md:mb-4 md:flex-col md:gap-0.5">
+            <div key={g.titulo} className="flex gap-1 md:mb-3 md:flex-col md:gap-1 md:border-t-[1.5px] md:pt-3 md:first:border-t-0 md:first:pt-0">
               <p className={cn("hidden whitespace-nowrap px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground md:block", soloDesplegada)}>{g.titulo}</p>
               {g.secciones.filter((x) => !("soloAdmin" in x) || esAdmin).map(({ ruta, texto, icono: Icono }) => (
                 <NavLink
@@ -245,8 +248,9 @@ function Marco({ children }: { children: React.ReactNode }) {
                   to={ruta}
                   className={({ isActive }) =>
                     cn(
-                      "relative flex items-center gap-2.5 whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
-                      isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      "group relative flex items-center gap-2.5 whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-semibold transition-all duration-300 ease-out",
+                      "hover:-translate-y-px hover:translate-x-px hover:bg-primary hover:text-primary-foreground active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:transform-none",
+                      isActive ? "bg-primary/15 text-primary" : "text-muted-foreground",
                     )
                   }
                 >
@@ -256,7 +260,7 @@ function Marco({ children }: { children: React.ReactNode }) {
                     <span className={cn(soloPlegada, "absolute left-6 top-1.5 size-2 rounded-full bg-warning")} aria-hidden="true" />
                   )}
                   {ruta === "/actualizacion" && act.pendientes > 0 && (
-                    <span className={cn("ml-auto rounded-full bg-warning/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-warning", soloDesplegada)} title="Cambios nuevos por instalar">
+                    <span className={cn("ml-auto rounded-full bg-warning/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-warning group-hover:bg-white/20 group-hover:text-primary-foreground", soloDesplegada)} title="Cambios nuevos por instalar">
                       {act.pendientes}
                     </span>
                   )}

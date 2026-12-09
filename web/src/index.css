@@ -35,6 +35,8 @@
     --input: 214 25% 78%;
     --ring: 221 83% 53%;
     --consola: 214 32% 95%;
+    /* Tinte violeta al que tiende el degradado del menú lateral. */
+    --menu-tinte: 262 60% 96%;
     --radius: 0.5rem;
   }
 
@@ -61,6 +63,7 @@
     --input: 217 25% 27%;
     --ring: 217 91% 60%;
     --consola: 222 50% 4%;
+    --menu-tinte: 290 18% 13%;
   }
 
   * {
