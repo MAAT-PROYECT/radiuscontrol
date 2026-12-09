@@ -42,7 +42,7 @@ echo "== 1b. Repositorio"
 # aquí: los archivos versionados pasan a ser los de la rama principal; los
 # secretos y el entorno no están versionados y no se tocan.
 RAIZ="$(cd "$DIR/.." && pwd)"
-URL_REPO="${RC_REPO_URL:-https://github.com/mtandazo35/radiuscontrol.git}"
+URL_REPO="${RC_REPO_URL:-https://github.com/MAAT-PROYECT/radiuscontrol.git}"
 # git se niega a trabajar en una carpeta cuyos archivos son de otro usuario.
 if [ "$(stat -c %u "$RAIZ")" != "0" ] || [ -n "$(find "$RAIZ" -maxdepth 2 ! -user root -print -quit)" ]; then
     chown -R root:root "$RAIZ"

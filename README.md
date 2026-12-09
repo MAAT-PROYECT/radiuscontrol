@@ -259,7 +259,7 @@ la dirección del panel y la del servidor; hay un ejemplo en `despliegue/.env.ex
 En un servidor Debian o Ubuntu, como root:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/mtandazo35/radiuscontrol/main/install.sh -o /root/install-radiuscontrol.sh && bash /root/install-radiuscontrol.sh
+curl -fsSL https://raw.githubusercontent.com/MAAT-PROYECT/radiuscontrol/main/install.sh -o /root/install-radiuscontrol.sh && bash /root/install-radiuscontrol.sh
 ```
 
 Descarga el repositorio en `/root/radiuscontrol`, instala Docker si falta, genera los
@@ -290,7 +290,7 @@ ufw allow from 192.0.2.0/24 to any port 443 proto tcp
 O indica la red al instalar, y el instalador la abre por ti:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/mtandazo35/radiuscontrol/main/install.sh -o /root/install-radiuscontrol.sh && RED_GESTION=192.0.2.0/24 bash /root/install-radiuscontrol.sh
+curl -fsSL https://raw.githubusercontent.com/MAAT-PROYECT/radiuscontrol/main/install.sh -o /root/install-radiuscontrol.sh && RED_GESTION=192.0.2.0/24 bash /root/install-radiuscontrol.sh
 ```
 
 Una vez dentro del panel, los accesos al 443 y al SSH se gestionan desde
@@ -299,7 +299,7 @@ Configuración → Accesos al servidor.
 ### Instalación paso a paso
 
 ```
-git clone https://github.com/mtandazo35/radiuscontrol.git /root/radiuscontrol
+git clone https://github.com/MAAT-PROYECT/radiuscontrol.git /root/radiuscontrol
 cd /root/radiuscontrol/despliegue
 RED_GESTION=192.0.2.0/24 ./instalar.sh
 ```
@@ -438,7 +438,7 @@ historial de autenticaciones.
 3. **Instala indicando el archivo**:
 
    ```
-   curl -fsSL https://raw.githubusercontent.com/mtandazo35/radiuscontrol/main/install.sh -o /root/install-radiuscontrol.sh
+   curl -fsSL https://raw.githubusercontent.com/MAAT-PROYECT/radiuscontrol/main/install.sh -o /root/install-radiuscontrol.sh
    RESTAURAR=/root/radiuscontrol-migracion-….rcm bash /root/install-radiuscontrol.sh
    ```
 

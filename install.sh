@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Instalación rápida de RadiusControl.
 #
-#   curl -fsSL https://raw.githubusercontent.com/mtandazo35/radiuscontrol/main/install.sh -o /root/install-radiuscontrol.sh && bash /root/install-radiuscontrol.sh
+#   curl -fsSL https://raw.githubusercontent.com/MAAT-PROYECT/radiuscontrol/main/install.sh -o /root/install-radiuscontrol.sh && bash /root/install-radiuscontrol.sh
 #
 # Descarga el repositorio en /root/radiuscontrol y ejecuta su instalador. En un
 # servidor que ya lo tiene, lo pone al día y vuelve a ejecutar el instalador,
@@ -14,7 +14,7 @@
 #   RC_REPO_URL   repositorio de origen
 set -euo pipefail
 
-REPO_URL="${RC_REPO_URL:-https://github.com/mtandazo35/radiuscontrol.git}"
+REPO_URL="${RC_REPO_URL:-https://github.com/MAAT-PROYECT/radiuscontrol.git}"
 DESTINO="${RC_DESTINO:-/root/radiuscontrol}"
 
 decir() { printf '\n== %s\n' "$*"; }
