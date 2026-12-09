@@ -1000,8 +1000,27 @@ comprobar "Inactividad: un refresco automático del panel no cuenta como activid
 api GET /api/sesiones
 comprobar "Inactividad: una acción de la persona sí renueva la sesión" \
     "$(codigo_es 200 && [ "$(minutos_sin_actividad)" = 0 ]; echo $?)"
-envejecer 31
-api GET /api/sesiones
+# El barrido del servidor (cada 30 s) cierra también las sesiones inactivas: si
+# pasa entre envejecer y la petición, la sesión ya no existe y la respuesta es
+# el 401 genérico. Solo en ese caso (sin sesión y cerrada por inactividad en el
+# historial) se repite con una sesión nueva; cada repetición deja un cierre más
+# en la auditoría.
+barrido_se_adelanto() {
+    codigo_es 401 && [ "$(printf '%s' "$CUERPO" | jq -r '.motivo // ""')" = "" ] &&
+        [ "$(sql "SELECT count(*) FROM sesiones s JOIN operadores o ON o.id = s.operador_id WHERE o.usuario = '$SESIONES_PRUEBA'")" = 0 ] &&
+        [ "$(sql "SELECT motivo FROM historial_sesiones WHERE operador = '$SESIONES_PRUEBA' ORDER BY sesion_id DESC LIMIT 1")" = inactividad ]
+}
+CIERRES_DE_MAS=0
+while :; do
+    envejecer 31
+    api GET /api/sesiones
+    barrido_se_adelanto && [ "$CIERRES_DE_MAS" -lt 3 ] || break
+    CIERRES_DE_MAS=$((CIERRES_DE_MAS + 1))
+    anotar "    (el barrido cerró la sesión antes que la petición; se repite con otra, intento $((CIERRES_DE_MAS + 1)))"
+    entrar "$SESIONES_PRUEBA" "$SESIONES_CLAVE"
+    OCULTAR+=("$SESION")
+    COOKIE="$SESION"
+done
 comprobar "Inactividad: con más de 30 minutos sin actividad la sesión se cierra, 401" \
     "$(codigo_es 401 && [ "$(printf '%s' "$CUERPO" | jq -r .motivo)" = "inactividad" ]; echo $?)" "$CUERPO"
 comprobar "Inactividad: la sesión cerrada desaparece de la base" \
@@ -1021,7 +1040,7 @@ comprobar "Inactividad: el servidor cierra la sesión aunque nadie vuelva a usar
 COOKIE="$COOKIE_ADMIN_PRUEBA"
 api GET "/api/auditoria?buscar=$SESIONES_PRUEBA&tamano=100"
 comprobar "Inactividad: los dos cierres quedan en el registro de actividad con su motivo" \
-    "$(printf '%s' "$CUERPO" | jq -e '[.eventos[] | select(.accion == "sesion.cerrada_por_inactividad" and (.detalle | contains("30 minutos sin actividad")))] | length == 2' >/dev/null; echo $?)" \
+    "$(printf '%s' "$CUERPO" | jq -e '[.eventos[] | select(.accion == "sesion.cerrada_por_inactividad" and (.detalle | contains("30 minutos sin actividad")))] | length == 2 + $de_mas' --argjson de_mas "$CIERRES_DE_MAS" >/dev/null; echo $?)" \
     "$(printf '%s' "$CUERPO" | jq -c '[.eventos[] | select(.accion == "sesion.cerrada_por_inactividad")][0] | {operador, ip, accion, detalle}')"
 
 api GET /api/routers
