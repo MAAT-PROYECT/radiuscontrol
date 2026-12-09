@@ -1,6 +1,6 @@
-import { Plus, UserCog } from "lucide-react";
+import { CirclePause, CirclePlay, KeyRound, LockOpen, Plus, ShieldOff, Trash2, UserCog } from "lucide-react";
 import * as React from "react";
-import { Ayuda, Badge, Button, Card, Copiable, Dialog, DialogContent, DialogFooter, EstadoVacio, Input, Label, ListaPestanas, MenuAcciones, Paginacion, PanelPestana, Pestana, Pestanas, Punto, Table, Td, Th, ThOrden, useOrden } from "@/components/ui";
+import { Ayuda, Badge, Button, Card, Copiable, Dialog, DialogContent, DialogFooter, EstadoVacio, Input, Label, ListaPestanas, AccionesFila, Paginacion, PanelPestana, Pestana, Pestanas, Punto, Table, Td, Th, ThOrden, useOrden } from "@/components/ui";
 import { api, type Bloqueos as DatosBloqueos, type OperadorDetalle, type PaginaEventos, type PaginaHistorialSesiones, type Sesion } from "@/lib/api";
 import { ModalMiCuenta, nombreRol } from "@/components/MiCuenta";
 import { BotonVaciar } from "@/components/Vaciar";
@@ -213,16 +213,20 @@ function Operadores() {
                         <UserCog /> Mi cuenta
                       </Button>
                     ) : (
-                      <MenuAcciones
-                          etiqueta={`Más acciones de ${o.usuario}`}
-                          acciones={[
-                            ...(o.bloqueado ? [{ texto: "Desbloquear", onSelect: () => hacer(() => api("POST", `/operadores/${o.id}/desbloquear`, {})) }] : []),
-                            { texto: "Restablecer contraseña", onSelect: () => restablecer(o) },
-                            ...(o.totp ? [{ texto: "Retirar doble factor", onSelect: () => quitarTotp(o) }] : []),
-                            { texto: o.activo ? "Suspender" : "Activar", onSelect: () => hacer(() => api("PUT", `/operadores/${o.id}`, { rol: o.rol, activo: !o.activo })) },
-                            { texto: "Eliminar", onSelect: () => borrar(o), peligro: true, separadoAntes: true },
-                          ]}
-                        />
+                      <AccionesFila
+                        sujeto={o.usuario}
+                        acciones={[
+                          ...(o.bloqueado ? [{ texto: "Desbloquear", icono: LockOpen, onSelect: () => hacer(() => api("POST", `/operadores/${o.id}/desbloquear`, {})) }] : []),
+                          { texto: "Restablecer contraseña", icono: KeyRound, onSelect: () => restablecer(o) },
+                          ...(o.totp ? [{ texto: "Retirar doble factor", icono: ShieldOff, onSelect: () => quitarTotp(o) }] : []),
+                          {
+                            texto: o.activo ? "Suspender" : "Activar",
+                            icono: o.activo ? CirclePause : CirclePlay,
+                            onSelect: () => hacer(() => api("PUT", `/operadores/${o.id}`, { rol: o.rol, activo: !o.activo })),
+                          },
+                          { texto: "Eliminar", icono: Trash2, onSelect: () => borrar(o), peligro: true, separadoAntes: true },
+                        ]}
+                      />
                     )}
                   </div>
                 </Td>

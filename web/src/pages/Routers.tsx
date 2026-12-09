@@ -1,7 +1,7 @@
-import { Eye, EyeOff, Plus, Users } from "lucide-react";
+import { CirclePause, CirclePlay, Eye, EyeOff, KeyRound, Pencil, Plus, Trash2, Users } from "lucide-react";
 import * as React from "react";
 import { accesosDe, BloqueAccesos, CambiosMasivos, permisosDe, type Permisos } from "@/components/Accesos";
-import { Ayuda, Badge, Button, Card, Copiable, Dialog, DialogContent, DialogFooter, EstadoVacio, Input, Label, MenuAcciones, Punto, Select, Table, Td, Textarea, Th, ThOrden, comparar, useOrden } from "@/components/ui";
+import { Ayuda, Badge, Button, Card, Copiable, Dialog, DialogContent, DialogFooter, EstadoVacio, Input, Label, AccionesFila, Punto, Select, Table, Td, Textarea, Th, ThOrden, comparar, useOrden } from "@/components/ui";
 import { api, type Empresa, type ModoAcceso, type RespuestaRouter, type Router, type Usuario } from "@/lib/api";
 import { fecha } from "@/lib/utils";
 import { useApp } from "../contexto";
@@ -419,7 +419,9 @@ export default function Routers() {
                 </Td>
                 <Td className="whitespace-nowrap text-muted-foreground" valor={r.secreto_rotado ?? ""}>{fecha(r.secreto_rotado)}</Td>
                 <Td>
-                  <div className="flex flex-nowrap items-center justify-center gap-1 whitespace-nowrap">
+                  <AccionesFila
+                    sujeto={r.nombre}
+                    principal={
                     <Button
                       size="sm"
                       variant="outline"
@@ -439,17 +441,15 @@ export default function Routers() {
                         })
                       }
                     >
-                      Editar
+                      <Pencil /> Editar
                     </Button>
-                    <MenuAcciones
-                      etiqueta={`Más acciones de ${r.nombre}`}
-                      acciones={[
-                        { texto: "Rotar secreto", onSelect: () => rotar(r) },
-                        { texto: r.activo ? "Suspender" : "Activar", onSelect: () => alternar(r) },
-                        { texto: "Eliminar", onSelect: () => borrar(r), peligro: true, separadoAntes: true },
-                      ]}
-                    />
-                  </div>
+                    }
+                    acciones={[
+                      { texto: "Rotar secreto", icono: KeyRound, onSelect: () => rotar(r) },
+                      { texto: r.activo ? "Suspender" : "Activar", icono: r.activo ? CirclePause : CirclePlay, onSelect: () => alternar(r) },
+                      { texto: "Eliminar", icono: Trash2, onSelect: () => borrar(r), peligro: true, separadoAntes: true },
+                    ]}
+                  />
                 </Td>
               </tr>
               ))}

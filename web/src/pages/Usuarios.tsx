@@ -1,6 +1,6 @@
-import { Eye, EyeOff, Plus } from "lucide-react";
+import { CirclePause, CirclePlay, Eye, EyeOff, KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
-import { Button, Card, Copiable, Dialog, DialogContent, DialogFooter, EstadoVacio, Input, Label, MenuAcciones, Punto, Select, Table, Td, Th, ThOrden, comparar, useOrden } from "@/components/ui";
+import { Button, Card, Copiable, Dialog, DialogContent, DialogFooter, EstadoVacio, Input, Label, AccionesFila, Punto, Select, Table, Td, Th, ThOrden, comparar, useOrden } from "@/components/ui";
 import { api, type RespuestaUsuario, type Usuario } from "@/lib/api";
 import { fecha } from "@/lib/utils";
 import { useApp } from "../contexto";
@@ -365,23 +365,23 @@ export default function Usuarios() {
                 </Td>
                 <Td className="whitespace-nowrap text-muted-foreground" valor={u.clave_cambiada ?? ""}>{fecha(u.clave_cambiada)}</Td>
                 <Td>
-                  <div className="flex flex-nowrap items-center justify-center gap-1 whitespace-nowrap">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => abrir({ id: u.id, usuario: u.usuario, nombre: u.nombre_completo, grupo: u.grupo, clave: "", activo: u.activo })}
-                    >
-                      Editar
-                    </Button>
-                    <MenuAcciones
-                      etiqueta={`Más acciones de ${u.usuario}`}
-                      acciones={[
-                        { texto: "Restablecer contraseña", onSelect: () => setCambio({ usuario: u, clave: "" }) },
-                        { texto: u.activo ? "Suspender" : "Activar", onSelect: () => alternar(u) },
-                        { texto: "Eliminar", onSelect: () => borrar(u), peligro: true, separadoAntes: true },
-                      ]}
-                    />
-                  </div>
+                  <AccionesFila
+                    sujeto={u.usuario}
+                    principal={
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => abrir({ id: u.id, usuario: u.usuario, nombre: u.nombre_completo, grupo: u.grupo, clave: "", activo: u.activo })}
+                      >
+                        <Pencil /> Editar
+                      </Button>
+                    }
+                    acciones={[
+                      { texto: "Restablecer contraseña", icono: KeyRound, onSelect: () => setCambio({ usuario: u, clave: "" }) },
+                      { texto: u.activo ? "Suspender" : "Activar", icono: u.activo ? CirclePause : CirclePlay, onSelect: () => alternar(u) },
+                      { texto: "Eliminar", icono: Trash2, onSelect: () => borrar(u), peligro: true, separadoAntes: true },
+                    ]}
+                  />
                 </Td>
               </tr>
               ))}

@@ -4,7 +4,7 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Popover from "@radix-ui/react-popover";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cva, type VariantProps } from "class-variance-authority";
-import { ArrowDown, ArrowUp, Check, ChevronsUpDown, CircleHelp, Columns3, Copy, GripVertical, Inbox, MoreHorizontal, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronsUpDown, CircleHelp, Columns3, Copy, GripVertical, Inbox, MoreHorizontal, X, type LucideIcon } from "lucide-react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
@@ -949,6 +949,47 @@ export function MenuAcciones({ acciones, etiqueta = "Más acciones" }: { accione
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
+  );
+}
+
+// Acciones de una fila a la vista, sin menú: un botón principal con texto
+// (Editar) y el resto como iconos con su nombre al pasar el ratón. Las
+// peligrosas (Eliminar) van separadas y en rojo al pasar el ratón; la
+// confirmación la pide quien recibe onSelect.
+export interface AccionFila {
+  texto: string;
+  icono: LucideIcon;
+  onSelect: () => void;
+  peligro?: boolean;
+  deshabilitada?: boolean;
+  separadoAntes?: boolean; // raya divisoria antes de esta acción
+}
+
+export function AccionesFila({ principal, acciones, sujeto }: { principal?: React.ReactNode; acciones: AccionFila[]; sujeto: string }) {
+  return (
+    <div className="flex flex-nowrap items-center justify-center gap-0.5 whitespace-nowrap">
+      {principal && <div className="mr-1.5">{principal}</div>}
+      {acciones.map((a) => (
+        <React.Fragment key={a.texto}>
+          {a.separadoAntes && <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />}
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            title={a.texto}
+            aria-label={`${a.texto}: ${sujeto}`}
+            disabled={a.deshabilitada}
+            onClick={a.onSelect}
+            className={cn(
+              "size-8 text-muted-foreground hover:text-foreground",
+              a.peligro && "hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive",
+            )}
+          >
+            <a.icono aria-hidden="true" />
+          </Button>
+        </React.Fragment>
+      ))}
+    </div>
   );
 }
 

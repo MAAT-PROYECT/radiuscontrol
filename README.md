@@ -54,10 +54,11 @@ rojo bloqueado o rechazado) en lugar de etiquetas repetidas en cada fila.
 
 En todas las tablas:
 
-- **Acciones de cada fila**: un botón con la acción principal (Editar) y el resto en el menú
-  «⋯» (rotar secreto, restablecer contraseña, suspender o activar, desbloquear, eliminar).
-  Eliminar va en rojo y separado, y siempre pide confirmación. El menú también se abre con
-  el teclado.
+- **Acciones de cada fila**, a la vista y sin menú: el botón «Editar» y, a su lado, un icono
+  por acción con su nombre al pasar el ratón (rotar secreto, restablecer contraseña,
+  suspender o activar, desbloquear, retirar el doble factor, eliminar). Eliminar va
+  separado por una raya, se pone en rojo al pasar el ratón y siempre pide confirmación.
+  Todos se alcanzan con Tab.
 - **Mover columnas**: arrastra un encabezado y suéltalo donde quieras la columna (con el
   teclado, Alt + flecha izquierda o derecha sobre el encabezado). Al pasar el ratón por un
   encabezado aparece a su izquierda un asa (⋮⋮) que indica que se puede arrastrar.
