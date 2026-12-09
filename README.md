@@ -59,7 +59,12 @@ En todas las tablas:
   Eliminar va en rojo y separado, y siempre pide confirmación. El menú también se abre con
   el teclado.
 - **Mover columnas**: arrastra un encabezado y suéltalo donde quieras la columna (con el
-  teclado, Alt + flecha izquierda o derecha sobre el encabezado).
+  teclado, Alt + flecha izquierda o derecha sobre el encabezado). Al pasar el ratón por un
+  encabezado aparece a su izquierda un asa (⋮⋮) que indica que se puede arrastrar.
+- **Ancho de columna**: tira de la raya del borde derecho del encabezado (el cursor cambia
+  a ↔). Doble clic en esa raya devuelve la columna a su ancho automático; con el teclado,
+  Tab hasta la raya y flecha izquierda o derecha. Lo que no cabe en una columna estrecha se
+  corta con «…».
 - **Ordenar**: pulsa un encabezado para ordenar por esa columna; otra pulsación invierte
   el sentido. En Autenticaciones y en el registro de actividad, que están paginados,
   ordena el servidor sobre todos los registros, no solo sobre la página a la vista.
@@ -74,11 +79,11 @@ En todas las tablas:
   un punto. El icono va pegado a la derecha, así que en el teléfono se ve aunque la tabla
   se desplace. En Autenticaciones el botón «Columnas» está junto a «Agrupar» y dice cuántas
   se ven (por ejemplo «7/10»).
-- El orden de las columnas, el de las filas y la agrupación se recuerdan mientras dure la
-  sesión y se olvidan al salir del panel. «Restablecer columnas y orden», bajo la tabla,
-  devuelve columnas y orden a como venían. Las columnas ocultas, en cambio, son una
-  preferencia de cada navegador: se guardan en él y siguen así al recargar o al volver a
-  entrar.
+- **Se recuerda en cada navegador**: el orden de las columnas, su ancho, las columnas ocultas
+  y el orden de las filas se guardan en el navegador y siguen igual al recargar, al cerrar
+  la sesión y al volver a entrar. «Restablecer columnas, anchos y orden», bajo la tabla,
+  devuelve todo eso a como venía (las columnas ocultas se devuelven con «Mostrar todas»).
+  La agrupación sí se olvida al salir del panel.
 
 ### Inicio
 

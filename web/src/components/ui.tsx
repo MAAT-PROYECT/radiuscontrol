@@ -4,7 +4,7 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Popover from "@radix-ui/react-popover";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cva, type VariantProps } from "class-variance-authority";
-import { ArrowDown, ArrowUp, Check, ChevronsUpDown, CircleHelp, Columns3, Copy, Inbox, MoreHorizontal, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronsUpDown, CircleHelp, Columns3, Copy, GripVertical, Inbox, MoreHorizontal, X } from "lucide-react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
@@ -91,15 +91,16 @@ export function Badge({
 
 // ---------------------------------------------------------------- tablas
 //
-// Una tabla con `id` deja arrastrar sus columnas para cambiarlas de sitio y
-// ordenar las filas pulsando un encabezado. Las dos cosas se recuerdan mientras
-// dure la sesión del navegador (sessionStorage) y se olvidan al salir del panel.
+// Una tabla con `id` deja arrastrar sus columnas para cambiarlas de sitio,
+// ajustar su ancho tirando del borde del encabezado y ordenar las filas
+// pulsándolo. Todo se guarda en este navegador (localStorage): sigue igual al
+// recargar, al cerrar la sesión y al volver a entrar.
 
 const PREFIJO_TABLA = "rc-tabla:";
 
 function leerSesion<T>(clave: string): T | null {
   try {
-    const v = sessionStorage.getItem(PREFIJO_TABLA + clave);
+    const v = localStorage.getItem(PREFIJO_TABLA + clave);
     return v ? (JSON.parse(v) as T) : null;
   } catch {
     return null;
@@ -108,14 +109,16 @@ function leerSesion<T>(clave: string): T | null {
 
 function guardarSesion(clave: string, valor: unknown) {
   try {
-    if (valor === null) sessionStorage.removeItem(PREFIJO_TABLA + clave);
-    else sessionStorage.setItem(PREFIJO_TABLA + clave, JSON.stringify(valor));
+    if (valor === null) localStorage.removeItem(PREFIJO_TABLA + clave);
+    else localStorage.setItem(PREFIJO_TABLA + clave, JSON.stringify(valor));
   } catch {
-    // Sin almacenamiento disponible: el orden vale solo hasta recargar.
+    // Sin almacenamiento disponible: vale solo hasta recargar.
   }
 }
 
-// Al cerrar la sesión del panel se olvida cómo quedó cada tabla.
+// Al cerrar la sesión del panel. Las preferencias de las tablas ya no se
+// olvidan (van en localStorage); solo se limpian las que versiones anteriores
+// dejaron en sessionStorage.
 export function olvidarTablas() {
   try {
     for (const k of Object.keys(sessionStorage)) {
@@ -326,6 +329,15 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
   // Botón propio solo si la página no lleva el suyo.
   const conBoton = Boolean(id) && ocultas === undefined;
   const ocultasEfectivas = ocultas ?? (id ? ocultasPropias : []);
+  // Ancho del contenido de cada columna (sin el relleno), por su posición
+  // original. Sin entrada, ancho automático.
+  const [anchos, setAnchos] = React.useState<Record<number, number>>(() => (id ? (leerSesion<Record<number, number>>(`${id}:anchos`) ?? {}) : {}));
+  const [redimensionando, setRedimensionando] = React.useState<number | null>(null);
+  const tirando = React.useRef<{ col: number; x0: number; inicio: number } | null>(null);
+  // Se guarda al soltar, no en cada píxel del arrastre.
+  React.useEffect(() => {
+    if (id && redimensionando === null) guardarSesion(`${id}:anchos`, Object.keys(anchos).length > 0 ? anchos : null);
+  }, [id, anchos, redimensionando]);
 
   let contenido: React.ReactNode = children;
   let movidas = false;
@@ -369,8 +381,14 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
       const ordenable = ordenLocal && celda.type === Th && !celda.props.sinOrden;
       const activo = orden?.col === original;
       const extra = {
-        draggable: true,
+        // Mientras se ajusta el ancho, el encabezado no se arrastra.
+        draggable: redimensionando === null,
+        ancho: anchos[original],
         onDragStart: (e: React.DragEvent) => {
+          if (redimensionando !== null) {
+            e.preventDefault();
+            return;
+          }
           setArrastrada(pos);
           e.dataTransfer.effectAllowed = "move";
           e.dataTransfer.setData("text/plain", String(pos));
@@ -395,22 +413,95 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
         title: celda.props.title ?? "Arrastra para mover la columna",
         className: cn(
           celda.props.className,
-          "cursor-grab select-none active:cursor-grabbing",
+          "group/cabecera relative cursor-grab select-none active:cursor-grabbing",
           arrastrada === pos && "opacity-50",
           sobre === pos && arrastrada !== null && arrastrada !== pos && "bg-primary/15 shadow-[inset_2px_0_0_hsl(var(--primary))]",
         ),
         ...(ordenable ? { "aria-sort": activo ? (orden.asc ? "ascending" : "descending") : "none" } : {}),
       };
+      const ajustarA = (w: number) => setAnchos((a) => ({ ...a, [original]: Math.max(ANCHO_MINIMO, Math.round(w)) }));
+      const anchoActual = (el: HTMLElement) => {
+        const th = el.closest("th");
+        if (!th) return ANCHO_MINIMO;
+        const cs = getComputedStyle(th);
+        return th.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      };
+      // El asa avisa de que la columna se arrastra; no ocupa sitio para no
+      // descentrar el título.
+      const asa = (
+        <GripVertical
+          key="rc-asa"
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0.5 top-1/2 size-3 -translate-y-1/2 opacity-0 transition-opacity group-hover/cabecera:opacity-60"
+        />
+      );
+      // Tirador del borde derecho: arrastrar cambia el ancho; doble clic lo
+      // devuelve a automático; con el teclado, flechas izquierda y derecha.
+      const tirador = (
+        <span
+          key="rc-tirador"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Ancho de la columna"
+          tabIndex={0}
+          title="Arrastra para cambiar el ancho; doble clic, ancho automático"
+          draggable={false}
+          onDragStart={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            tirando.current = { col: original, x0: e.clientX, inicio: anchoActual(e.currentTarget) };
+            setRedimensionando(original);
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            const t = tirando.current;
+            if (t && t.col === original) ajustarA(t.inicio + e.clientX - t.x0);
+          }}
+          onPointerUp={() => {
+            tirando.current = null;
+            setRedimensionando(null);
+          }}
+          onPointerCancel={() => {
+            tirando.current = null;
+            setRedimensionando(null);
+          }}
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            setAnchos(({ [original]: _quitado, ...resto }) => resto);
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+            e.preventDefault();
+            e.stopPropagation();
+            ajustarA((anchos[original] ?? anchoActual(e.currentTarget)) + (e.key === "ArrowLeft" ? -16 : 16));
+          }}
+          className={cn(
+            "absolute -right-1 top-0 z-10 h-full w-2 cursor-col-resize touch-none select-none focus-visible:outline-none",
+            "after:absolute after:inset-y-2 after:left-1/2 after:w-px after:-translate-x-1/2 after:bg-border after:transition-colors",
+            "hover:after:bg-primary focus-visible:after:bg-primary",
+            redimensionando === original && "after:bg-primary",
+          )}
+        />
+      );
       return React.cloneElement(
         celda as React.ReactElement<Record<string, unknown>>,
         extra,
-        ordenable ? (
-          <BotonOrden activo={activo} asc={activo ? orden.asc : true} onPulsar={() => ordenarPor(original)}>
-            {celda.props.children}
-          </BotonOrden>
-        ) : (
-          celda.props.children
-        ),
+        <>
+          {asa}
+          {ordenable ? (
+            <BotonOrden activo={activo} asc={activo ? orden.asc : true} onPulsar={() => ordenarPor(original)}>
+              {celda.props.children}
+            </BotonOrden>
+          ) : (
+            celda.props.children
+          )}
+          {tirador}
+        </>,
       );
     };
 
@@ -470,7 +561,14 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
         return React.cloneElement(parte, undefined, [
           ...otras.map(ajustarAncho),
           ...visibles.map(({ fila, celdas }) =>
-            React.cloneElement(fila, undefined, [...pintadas.map((original) => celdas[original]), ...relleno]),
+            React.cloneElement(fila, undefined, [
+              ...pintadas.map((original) =>
+                anchos[original] !== undefined && esElemento(celdas[original])
+                  ? React.cloneElement(celdas[original] as React.ReactElement<Record<string, unknown>>, { ancho: anchos[original] })
+                  : celdas[original],
+              ),
+              ...relleno,
+            ]),
           ),
         ]);
       }
@@ -482,8 +580,10 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
     if (!id) return;
     setColumnas(null);
     setOrden(null);
+    setAnchos({});
     guardarSesion(`${id}:columnas`, null);
     guardarSesion(`${id}:orden`, null);
+    guardarSesion(`${id}:anchos`, null);
   };
 
   return (
@@ -493,14 +593,14 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
           {contenido}
         </table>
       </div>
-      {id && (movidas || orden !== null) && (
+      {id && (movidas || orden !== null || Object.keys(anchos).length > 0) && (
         <div className="flex justify-end border-t px-4 py-1.5">
           <button
             type="button"
             onClick={restablecer}
             className="rounded font-sans text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            Restablecer columnas y orden
+            Restablecer columnas, anchos y orden
           </button>
         </div>
       )}
@@ -509,19 +609,55 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
 }
 
 // sinOrden: la columna no se puede ordenar (por ejemplo, la de acciones).
-export function Th({ className, sinOrden: _sinOrden, ...props }: React.ThHTMLAttributes<HTMLTableCellElement> & { sinOrden?: boolean }) {
+// ancho: lo pone Table cuando se ajusta la columna (ver ConAncho).
+export function Th({
+  className,
+  sinOrden: _sinOrden,
+  ancho,
+  children,
+  ...props
+}: React.ThHTMLAttributes<HTMLTableCellElement> & { sinOrden?: boolean; ancho?: number }) {
   return (
     <th
       className={cn("h-9 whitespace-nowrap bg-muted/40 px-4 text-left align-middle text-[11px] font-semibold uppercase tracking-wider text-muted-foreground first:rounded-tl-lg last:rounded-tr-lg", className)}
       {...props}
-    />
+    >
+      <ConAncho ancho={ancho}>{children}</ConAncho>
+    </th>
+  );
+}
+
+// Ancho mínimo de una columna ajustada a mano, en px.
+const ANCHO_MINIMO = 40;
+
+// En una tabla de ancho automático, el width de una celda no baja del ancho de
+// su texto. Para que una columna ajustada a mano se pueda estrechar, su
+// contenido va en un bloque de ese ancho exacto; lo que no cabe se corta con «…».
+// Los elementos absolutos (asa, tirador) quedan fuera porque se posicionan
+// respecto a la celda, no a este bloque.
+function ConAncho({ ancho, children }: { ancho?: number; children: React.ReactNode }) {
+  if (ancho === undefined) return <>{children}</>;
+  return (
+    <div style={{ width: ancho }} className="overflow-hidden text-ellipsis whitespace-nowrap">
+      {children}
+    </div>
   );
 }
 
 // valor: por lo que se ordena la celda cuando su texto no sirve (una fecha
 // escrita «21/11/26» se ordena por su fecha real, un número por su número).
-export function Td({ className, valor: _valor, ...props }: React.TdHTMLAttributes<HTMLTableCellElement> & { valor?: Valor }) {
-  return <td className={cn("border-t px-4 py-2.5 align-middle", className)} {...props} />;
+export function Td({
+  className,
+  valor: _valor,
+  ancho,
+  children,
+  ...props
+}: React.TdHTMLAttributes<HTMLTableCellElement> & { valor?: Valor; ancho?: number }) {
+  return (
+    <td className={cn("border-t px-4 py-2.5 align-middle", className)} {...props}>
+      <ConAncho ancho={ancho}>{children}</ConAncho>
+    </td>
+  );
 }
 
 // Dato técnico (IP, red) con un botón para copiarlo que aparece al pasar el
