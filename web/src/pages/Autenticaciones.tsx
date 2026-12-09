@@ -232,14 +232,14 @@ export default function Autenticaciones() {
               <ThOrden campo="fecha" orden={orden} onOrden={ordenar}>
                 Fecha
               </ThOrden>
-              <Th title="Cuándo terminó la sesión en el router, según el accounting que envía">Salida</Th>
-              <Th>Tiempo conectado</Th>
               <ThOrden campo="resultado" orden={orden} onOrden={ordenar}>
                 Resultado
               </ThOrden>
               <ThOrden campo="usuario" orden={orden} onOrden={ordenar}>
                 Usuario
               </ThOrden>
+              <Th title="Cuándo terminó la sesión en el router, según el accounting que envía">Salida</Th>
+              <Th>Tiempo conectado</Th>
               <ThOrden campo="router" orden={orden} onOrden={ordenar}>
                 Router
               </ThOrden>
@@ -284,8 +284,6 @@ export default function Autenticaciones() {
               return (
                 <tr key={a.id} className={cn(rechazado && "shadow-[inset_2px_0_0_hsl(var(--destructive))]")}>
                   <Td className="whitespace-nowrap py-2 tabular-nums text-muted-foreground">{fecha(a.fecha)}</Td>
-                  <Td className="whitespace-nowrap py-2 tabular-nums">{salidaSesion(a)}</Td>
-                  <Td className="whitespace-nowrap py-2 tabular-nums">{tiempoSesion(a, datos?.ahora)}</Td>
                   <Td className="py-2">
                     {sondeo ? (
                       <Punto tono="muted" title="Petición con la contraseña vacía: el cliente SSH la envía al abrir la conexión, antes del login">Sondeo</Punto>
@@ -296,6 +294,8 @@ export default function Autenticaciones() {
                   <Td className="max-w-[14rem] truncate py-2 font-semibold" title={a.usuario}>
                     {a.usuario || "—"}
                   </Td>
+                  <Td className="whitespace-nowrap py-2 tabular-nums">{salidaSesion(a)}</Td>
+                  <Td className="whitespace-nowrap py-2 tabular-nums">{tiempoSesion(a, datos?.ahora)}</Td>
                   <Td className="py-2">
                     <div className="font-sans text-sm">{a.router || a.nas_identifier || "—"}</div>
                     <Copiable texto={a.ip_origen} className="text-muted-foreground" />
