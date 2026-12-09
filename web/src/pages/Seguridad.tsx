@@ -477,7 +477,7 @@ function HistorialSesiones() {
                 )}
               </Td>
               <Td className="whitespace-nowrap font-mono text-xs">{duracion(s.entrada, s.salida ?? datos.ahora)}</Td>
-              <Td>
+              <Td className="whitespace-nowrap">
                 {s.salida ? (motivoSalida[s.motivo] ?? s.motivo) : "—"}
                 {s.cerrada_por && s.cerrada_por !== s.operador && (
                   <div className="text-xs text-muted-foreground">por {s.cerrada_por}</div>
