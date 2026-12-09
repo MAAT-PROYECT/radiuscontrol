@@ -1,11 +1,15 @@
 import { KeyRound, Router as IconoRouter, ShieldAlert, ShieldCheck, Users } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router-dom";
-import { Card, EstadoVacio, Punto, Table, Td, Th } from "@/components/ui";
+import { Card, EstadoVacio, Paginacion, Punto, Table, Td, Th } from "@/components/ui";
 import { api } from "@/lib/api";
 import { cn, fecha, motivoLegible } from "@/lib/utils";
 import { AvisoDescartes } from "@/components/AvisoDescartes";
 import { useFiltro } from "../filtro";
+
+// Tamaños de página de la tabla de routers de Inicio; 0 = todos.
+const TAMANOS_ROUTERS = [5, 10, 20, 50, 100, 0];
+const CLAVE_TAMANO_ROUTERS = "rc-inicio:routers-por-pagina";
 
 interface Tramo {
   inicio: string;
@@ -291,6 +295,13 @@ export default function Inicio() {
   const [datos, setDatos] = React.useState<Resumen | null>(null);
   const [fallo, setFallo] = React.useState(false);
   const [horas, setHoras] = React.useState(12);
+  // Tabla de routers: 5 por página de entrada; 0 = todos. El tamaño elegido se
+  // recuerda en la sesión del navegador.
+  const [tamanoRouters, setTamanoRouters] = React.useState(() => {
+    const v = Number(sessionStorage.getItem(CLAVE_TAMANO_ROUTERS));
+    return TAMANOS_ROUTERS.includes(v) ? v : 5;
+  });
+  const [paginaRouters, setPaginaRouters] = React.useState(1);
 
   React.useEffect(() => {
     let vivo = true;
@@ -323,6 +334,13 @@ export default function Inicio() {
   for (const m of datos.motivos) porMotivo.set(motivoLegible(m.nombre), (porMotivo.get(motivoLegible(m.nombre)) ?? 0) + m.total);
   const motivos = [...porMotivo].map(([nombre, total]) => ({ nombre, total })).sort((a, b) => b.total - a.total);
   const exito = total24 > 0 ? `${((datos.aceptados_24h / total24) * 100).toFixed(1)} %` : "—";
+
+  // Si el filtro o un refresco dejan menos routers, la página se ajusta a la última.
+  const totalRouters = datos.routers.length;
+  const paginasRouters = tamanoRouters > 0 ? Math.max(1, Math.ceil(totalRouters / tamanoRouters)) : 1;
+  const paginaVisible = Math.min(paginaRouters, paginasRouters);
+  const tramoRouters: [number, number] | undefined =
+    tamanoRouters > 0 ? [(paginaVisible - 1) * tamanoRouters, paginaVisible * tamanoRouters] : undefined;
 
   return (
     <div className="space-y-4">
@@ -514,7 +532,7 @@ export default function Inicio() {
             Administrar routers
           </Link>
         </div>
-        <Table id="inicio-routers">
+        <Table id="inicio-routers" tramo={tramoRouters}>
           <thead>
             <tr>
               <Th>Router</Th>
@@ -548,6 +566,21 @@ export default function Inicio() {
             ))}
           </tbody>
         </Table>
+        {totalRouters > 0 && (
+          <Paginacion
+            pagina={paginaVisible}
+            paginas={paginasRouters}
+            total={totalRouters}
+            tamano={tamanoRouters}
+            tamanos={TAMANOS_ROUTERS}
+            onPagina={setPaginaRouters}
+            onTamano={(t) => {
+              setTamanoRouters(t);
+              setPaginaRouters(1);
+              sessionStorage.setItem(CLAVE_TAMANO_ROUTERS, String(t));
+            }}
+          />
+        )}
       </Card>
     </div>
   );

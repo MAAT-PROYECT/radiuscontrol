@@ -82,7 +82,10 @@ En todas las tablas:
 - Los últimos intentos, quién entra más, a quién se rechaza más, desde qué dirección y por
   qué motivo. Si la dirección tiene una descripción puesta, se muestra junto a ella. Si no
   hubo ningún rechazo en 24 horas, esas tres listas vacías se juntan en un solo aviso verde.
-- Una tabla por router con sus redes, sus logins del día y el último login aceptado.
+- Una tabla por router con sus redes, sus logins del día y el último login aceptado, paginada:
+  5 por página de entrada, y se puede elegir 10, 20, 50, 100 o todos (se recuerda mientras
+  dure la sesión del navegador). Ordenar por una columna ordena todos los routers, no solo
+  los de la página.
 
 ### Routers
 

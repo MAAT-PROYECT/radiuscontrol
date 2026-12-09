@@ -191,9 +191,12 @@ interface PropsTabla extends React.TableHTMLAttributes<HTMLTableElement> {
   id?: string;
   // false cuando las filas las ordena el servidor (tablas paginadas).
   ordenLocal?: boolean;
+  // Paginación en el navegador: muestra solo las filas [desde, hasta) DESPUÉS
+  // de ordenar, para que el orden abarque todas y no solo la página. Requiere id.
+  tramo?: [number, number];
 }
 
-export function Table({ id, ordenLocal = true, className, children, ...props }: PropsTabla) {
+export function Table({ id, ordenLocal = true, tramo, className, children, ...props }: PropsTabla) {
   const [columnas, setColumnas] = React.useState<number[] | null>(() => (id ? leerSesion<number[]>(`${id}:columnas`) : null));
   const [orden, setOrden] = React.useState<{ col: number; asc: boolean } | null>(() =>
     id && ordenLocal ? leerSesion<{ col: number; asc: boolean }>(`${id}:orden`) : null,
@@ -305,9 +308,10 @@ export function Table({ id, ordenLocal = true, className, children, ...props }: 
           const sentido = orden.asc ? 1 : -1;
           datos.sort((x, y) => compararValores(valorDe(x.celdas[orden.col]), valorDe(y.celdas[orden.col])) * sentido);
         }
+        const visibles = tramo ? datos.slice(tramo[0], tramo[1]) : datos;
         return React.cloneElement(parte, undefined, [
           ...otras,
-          ...datos.map(({ fila, celdas }) => React.cloneElement(fila, undefined, vista.map((original) => celdas[original]))),
+          ...visibles.map(({ fila, celdas }) => React.cloneElement(fila, undefined, vista.map((original) => celdas[original]))),
         ]);
       }
       return parte;
@@ -538,16 +542,18 @@ export function Paginacion({
   tamano,
   onPagina,
   onTamano,
+  tamanos = [25, 50, 100],
 }: {
   pagina: number;
   paginas: number;
   total: number;
-  tamano: number;
+  tamano: number; // 0 = todas las filas en una página
   onPagina: (p: number) => void;
   onTamano: (t: number) => void;
+  tamanos?: number[]; // opciones de «Por página»; 0 = «Todos»
 }) {
-  const desde = total > 0 ? (pagina - 1) * tamano + 1 : 0;
-  const hasta = Math.min(pagina * tamano, total);
+  const desde = total > 0 ? (tamano > 0 ? (pagina - 1) * tamano + 1 : 1) : 0;
+  const hasta = tamano > 0 ? Math.min(pagina * tamano, total) : total;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
       <span className="text-muted-foreground" aria-live="polite">
@@ -561,9 +567,11 @@ export function Paginacion({
             value={tamano}
             onChange={(e) => onTamano(Number(e.target.value))}
           >
-            <option value={25}>25</option>
-            <option value={50}>50</option>
-            <option value={100}>100</option>
+            {tamanos.map((t) => (
+              <option key={t} value={t}>
+                {t > 0 ? t : "Todos"}
+              </option>
+            ))}
           </select>
         </label>
         <Button size="sm" variant="outline" disabled={pagina <= 1} onClick={() => onPagina(1)}>
