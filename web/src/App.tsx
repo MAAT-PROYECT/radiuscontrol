@@ -227,7 +227,7 @@ function Marco({ children }: { children: React.ReactNode }) {
           del contenido, sin moverlo. El hueco de la franja lo guarda este
           separador. En el teléfono sigue siendo la fila de arriba. */}
       <div className="hidden md:block md:w-16 md:shrink-0" aria-hidden="true" />
-      <aside className="group/barra border-b bg-card md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:w-16 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r md:transition-[width,box-shadow] md:delay-100 md:duration-300 md:ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:w-[240px] md:hover:delay-150 md:hover:shadow-[8px_0_32px_-12px_rgb(0_0_0/0.45)] md:has-[:focus-visible]:w-[240px] md:has-[:focus-visible]:delay-0 md:has-[:focus-visible]:shadow-[8px_0_32px_-12px_rgb(0_0_0/0.45)] motion-reduce:transition-none">
+      <aside className="group/barra peer/barra border-b bg-card md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:w-16 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r md:transition-[width,box-shadow] md:delay-100 md:duration-300 md:ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:w-[240px] md:hover:delay-150 md:hover:border-foreground/10 md:hover:shadow-[12px_0_40px_-8px_rgb(0_0_0/0.5)] md:has-[:focus-visible]:w-[240px] md:has-[:focus-visible]:delay-0 md:has-[:focus-visible]:border-foreground/10 md:has-[:focus-visible]:shadow-[12px_0_40px_-8px_rgb(0_0_0/0.5)] motion-reduce:transition-none">
         <div className="flex items-center gap-2.5 px-4 md:h-[56px] md:shrink-0 md:border-b md:px-[22px] max-md:py-3">
           <ShieldCheck className="size-5 shrink-0 text-primary" aria-hidden="true" />
           <div className={cn("whitespace-nowrap leading-tight", soloDesplegada)}>
@@ -270,6 +270,14 @@ function Marco({ children }: { children: React.ReactNode }) {
           <PieMenu />
         </div>
       </aside>
+      {/* Velo sobre la página mientras el menú está desplegado: el contenido que
+          queda tapado a medias pasa a segundo plano y se lee como un panel
+          encima, no como texto cortado. No recibe clics: al llevar el ratón a
+          la página el menú se pliega y el velo se va con él. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[25] hidden bg-black/25 opacity-0 backdrop-blur-0 transition-[opacity,backdrop-filter] delay-100 duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:bg-black/45 md:block md:peer-hover/barra:opacity-100 md:peer-hover/barra:backdrop-blur-[2px] md:peer-hover/barra:delay-150 md:peer-has-[:focus-visible]/barra:opacity-100 md:peer-has-[:focus-visible]/barra:backdrop-blur-[2px] md:peer-has-[:focus-visible]/barra:delay-0 motion-reduce:transition-none"
+      />
       <div className="min-w-0 flex-1">
         {/* Una sola fila también en el teléfono: el título se recorta antes de
             partir la barra, y el estado deja solo su punto. */}
