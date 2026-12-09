@@ -68,9 +68,14 @@ En todas las tablas:
   elementos. El orden por columna se aplica dentro de cada bloque. En Autenticaciones,
   que está paginada, agrupa el servidor sobre todos los registros: cada bloque sale entero
   y seguido, y su encabezado dice cuántos tiene en total.
+- **Ocultar columnas** (en Autenticaciones): el botón «Columnas», junto a «Agrupar», tiene
+  una casilla por columna; siempre queda al menos una a la vista. Con columnas ocultas, el
+  botón dice cuántas se ven (por ejemplo «7/10»), y «Mostrar todas» las devuelve.
 - El orden de las columnas, el de las filas y la agrupación se recuerdan mientras dure la
   sesión y se olvidan al salir del panel. «Restablecer columnas y orden», bajo la tabla,
-  devuelve columnas y orden a como venían.
+  devuelve columnas y orden a como venían. Las columnas ocultas, en cambio, son una
+  preferencia de cada navegador: se guardan en él y siguen así al recargar o al volver a
+  entrar.
 
 ### Inicio
 

@@ -1,7 +1,23 @@
 import { Pencil } from "lucide-react";
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
-import { Ayuda, Card, Copiable, EstadoVacio, Input, Paginacion, Punto, Select, Table, Td, Th, ThOrden, useOrden } from "@/components/ui";
+import {
+  Ayuda,
+  Card,
+  Copiable,
+  EstadoVacio,
+  Input,
+  MenuColumnas,
+  Paginacion,
+  Punto,
+  Select,
+  Table,
+  Td,
+  Th,
+  ThOrden,
+  useColumnasOcultas,
+  useOrden,
+} from "@/components/ui";
 import { ModalOrigen, type BorradorOrigen } from "@/components/Origenes";
 import { BotonVaciar } from "@/components/Vaciar";
 import { api, type Autenticacion, type PaginaAutenticaciones } from "@/lib/api";
@@ -18,6 +34,9 @@ const filtros = [
 ];
 
 type Agrupacion = "" | "router" | "empresa" | "usuario" | "resultado";
+
+// Nombres de las columnas en el orden del thead, para el menú «Columnas».
+const COLUMNAS = ["Fecha", "Resultado", "Usuario", "Salida", "Tiempo conectado", "Router", "Empresa", "Entró desde", "Método", "Grupo o motivo"];
 const CLAVE_AGRUPAR = "rc-tabla:autenticaciones:agrupar";
 
 // Valor del campo por el que se agrupa y cómo se titula su bloque.
@@ -86,6 +105,8 @@ export default function Autenticaciones() {
   // La tabla está paginada: la ordena el servidor. Por omisión, lo más reciente primero.
   type Campo = "fecha" | "resultado" | "usuario" | "router" | "empresa" | "origen" | "metodo" | "detalle";
   const { orden, ordenarPor } = useOrden<Campo>("fecha", "autenticaciones-datos", false);
+  const [ocultas, setOcultas] = useColumnasOcultas("autenticaciones");
+  const anchoTotal = COLUMNAS.length - ocultas.filter((i) => i < COLUMNAS.length).length || COLUMNAS.length;
   const ordenar = (campo: Campo) => {
     ordenarPor(campo);
     setPagina(1);
@@ -219,6 +240,7 @@ export default function Autenticaciones() {
           <option value="usuario">Por usuario</option>
           <option value="resultado">Por resultado</option>
         </Select>
+        <MenuColumnas className="col-span-2 w-full sm:w-auto" columnas={COLUMNAS} ocultas={ocultas} onCambiar={setOcultas} />
       </div>
 
       <AvisoDescartes />
@@ -226,7 +248,7 @@ export default function Autenticaciones() {
       {/* Visor de registros: fondo de consola, letra monoespaciada y los
           rechazos señalados en rojo para que salten a la vista. */}
       <Card className="overflow-hidden bg-consola">
-        <Table id="autenticaciones" ordenLocal={false} className="text-[13px]">
+        <Table id="autenticaciones" ordenLocal={false} ocultas={ocultas} className="text-[13px]">
           <thead>
             <tr>
               <ThOrden campo="fecha" orden={orden} onOrden={ordenar}>
@@ -260,7 +282,7 @@ export default function Autenticaciones() {
           {lista?.length === 0 && (
             <tbody>
               <tr>
-                <Td colSpan={10} className="font-sans text-sm">
+                <Td colSpan={anchoTotal} className="font-sans text-sm">
                   <EstadoVacio titulo="No hay autenticaciones que coincidan." />
                 </Td>
               </tr>
@@ -270,7 +292,7 @@ export default function Autenticaciones() {
             <tbody key={`${i}-${b.clave}`}>
               {b.titulo !== null && (
                 <tr className="hover:!bg-transparent">
-                  <Td colSpan={10} className="bg-muted/40 py-2 font-sans">
+                  <Td colSpan={anchoTotal} className="bg-muted/40 py-2 font-sans">
                     <span className="text-sm font-semibold">{b.titulo}</span>
                     <span className="ml-2 font-mono text-xs text-muted-foreground">
                       {b.total} en total{b.total > b.filas.length ? `, ${b.filas.length} en esta página` : ""}
@@ -283,51 +305,70 @@ export default function Autenticaciones() {
               const sondeo = a.resultado === "sondeo";
               return (
                 <tr key={a.id} className={cn(rechazado && "shadow-[inset_2px_0_0_hsl(var(--destructive))]")}>
-                  <Td className="whitespace-nowrap py-2 tabular-nums text-muted-foreground">{fecha(a.fecha)}</Td>
-                  <Td className="py-2">
+                  <Td className="whitespace-nowrap py-1.5 tabular-nums text-muted-foreground">{fecha(a.fecha)}</Td>
+                  <Td className="whitespace-nowrap py-1.5">
                     {sondeo ? (
                       <Punto tono="muted" title="Petición con la contraseña vacía: el cliente SSH la envía al abrir la conexión, antes del login">Sondeo</Punto>
                     ) : (
                       <Punto tono={rechazado ? "destructive" : "success"}>{rechazado ? "Rechazado" : "Aceptado"}</Punto>
                     )}
                   </Td>
-                  <Td className="max-w-[14rem] truncate py-2 font-semibold" title={a.usuario}>
-                    {a.usuario || "—"}
+                  <Td className="py-1.5 font-semibold">
+                    <span className="block max-w-[14rem] truncate" title={a.usuario}>
+                      {a.usuario || "—"}
+                    </span>
                   </Td>
-                  <Td className="whitespace-nowrap py-2 tabular-nums">{salidaSesion(a)}</Td>
-                  <Td className="whitespace-nowrap py-2 tabular-nums">{tiempoSesion(a, datos?.ahora)}</Td>
-                  <Td className="py-2">
-                    <div className="font-sans text-sm">{a.router || a.nas_identifier || "—"}</div>
-                    <Copiable texto={a.ip_origen} className="text-muted-foreground" />
+                  <Td className="whitespace-nowrap py-1.5 tabular-nums">{salidaSesion(a)}</Td>
+                  <Td className="whitespace-nowrap py-1.5 tabular-nums">{tiempoSesion(a, datos?.ahora)}</Td>
+                  <Td className="whitespace-nowrap py-1.5">
+                    {/* Nombre e IP en una línea: filas de una sola altura. */}
+                    <div className="flex items-baseline gap-2">
+                      <span className="max-w-[13rem] truncate font-sans text-sm" title={a.router || a.nas_identifier || undefined}>
+                        {a.router || a.nas_identifier || "—"}
+                      </span>
+                      <Copiable texto={a.ip_origen} className="text-xs text-muted-foreground" />
+                    </div>
                   </Td>
-                  <Td className="py-2 font-sans text-sm">{a.empresa || "—"}</Td>
-                  <Td className="py-2">
-                    <div className="group/origen flex items-center gap-1">
+                  <Td className="py-1.5 font-sans text-sm">
+                    <span className="block max-w-[12rem] truncate" title={a.empresa || undefined}>
+                      {a.empresa || "—"}
+                    </span>
+                  </Td>
+                  <Td className="whitespace-nowrap py-1.5">
+                    <div className="group/origen flex items-baseline gap-1">
                       <Copiable texto={a.origen} />
+                      {a.origen_nombre && (
+                        <span className="max-w-[10rem] truncate font-sans text-xs text-muted-foreground" title={a.origen_nombre}>
+                          {a.origen_nombre}
+                        </span>
+                      )}
                       {admin && a.origen && (
                         <button
                           type="button"
                           onClick={() => setBorrador({ red: a.origen, nombre: a.origen_nombre, fija: true })}
                           aria-label={a.origen_nombre ? `Cambiar la descripción de ${a.origen}` : `Poner una descripción a ${a.origen}`}
                           title={a.origen_nombre ? "Cambiar la descripción" : "Poner una descripción a esta dirección"}
-                          className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/origen:opacity-100 [@media(hover:none)]:opacity-60 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="self-center rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/origen:opacity-100 [@media(hover:none)]:opacity-60 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <Pencil className="size-3.5" aria-hidden="true" />
                         </button>
                       )}
                     </div>
-                    {a.origen_nombre && <div className="font-sans text-xs text-muted-foreground">{a.origen_nombre}</div>}
                   </Td>
-                  <Td className="whitespace-nowrap py-2">{a.metodo || "—"}</Td>
-                  <Td className="max-w-[20rem] py-2">
+                  <Td className="whitespace-nowrap py-1.5">{a.metodo || "—"}</Td>
+                  <Td className="py-1.5">
                     {sondeo ? (
-                      <span className="font-sans text-muted-foreground">Contraseña vacía al abrir la conexión. No es un intento fallido.</span>
+                      <span className="block max-w-[18rem] truncate font-sans text-muted-foreground" title="Contraseña vacía al abrir la conexión. No es un intento fallido.">
+                        Contraseña vacía al abrir la conexión. No es un intento fallido.
+                      </span>
                     ) : rechazado ? (
-                      <span className="font-semibold text-destructive" title={a.motivo}>
+                      <span className="block max-w-[18rem] truncate font-semibold text-destructive" title={`${motivoLegible(a.motivo)} (${a.motivo})`}>
                         {motivoLegible(a.motivo)}
                       </span>
                     ) : (
-                      <span>{a.grupo || "—"}</span>
+                      <span className="block max-w-[18rem] truncate" title={a.grupo || undefined}>
+                        {a.grupo || "—"}
+                      </span>
                     )}
                   </Td>
                 </tr>

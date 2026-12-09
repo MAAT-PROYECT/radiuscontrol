@@ -4,7 +4,7 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Popover from "@radix-ui/react-popover";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cva, type VariantProps } from "class-variance-authority";
-import { ArrowDown, ArrowUp, Check, ChevronsUpDown, CircleHelp, Copy, Inbox, MoreHorizontal, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronsUpDown, CircleHelp, Columns3, Copy, Inbox, MoreHorizontal, X } from "lucide-react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
@@ -126,6 +126,106 @@ export function olvidarTablas() {
   }
 }
 
+// Columnas ocultas de una tabla. A diferencia del orden, es una preferencia de
+// quien usa este navegador: se guarda en localStorage y sobrevive a recargar y a
+// cerrar la sesión del panel. Guarda posiciones originales (las del thead).
+const PREFIJO_OCULTAS = "rc-columnas-ocultas:";
+
+export function useColumnasOcultas(id: string): [number[], (ocultas: number[]) => void] {
+  const [ocultas, setOcultas] = React.useState<number[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(PREFIJO_OCULTAS + id) ?? "[]");
+      return Array.isArray(v) ? v.filter((x): x is number => Number.isInteger(x) && x >= 0) : [];
+    } catch {
+      return [];
+    }
+  });
+  const cambiar = React.useCallback(
+    (nuevas: number[]) => {
+      const limpias = [...new Set(nuevas)].sort((a, b) => a - b);
+      setOcultas(limpias);
+      try {
+        if (limpias.length === 0) localStorage.removeItem(PREFIJO_OCULTAS + id);
+        else localStorage.setItem(PREFIJO_OCULTAS + id, JSON.stringify(limpias));
+      } catch {
+        // Sin almacenamiento: vale hasta recargar.
+      }
+    },
+    [id],
+  );
+  return [ocultas, cambiar];
+}
+
+// Botón «Columnas» con una casilla por columna. Siempre queda una a la vista.
+export function MenuColumnas({
+  columnas,
+  ocultas,
+  onCambiar,
+  className,
+}: {
+  columnas: string[];
+  ocultas: number[];
+  onCambiar: (ocultas: number[]) => void;
+  className?: string;
+}) {
+  const visibles = columnas.length - columnas.filter((_, i) => ocultas.includes(i)).length;
+  return (
+    <DropdownMenu.Root modal={false}>
+      <DropdownMenu.Trigger asChild>
+        <Button variant="outline" className={cn("gap-2 font-normal", className)} title="Elegir qué columnas se ven">
+          <Columns3 aria-hidden="true" />
+          Columnas
+          {visibles < columnas.length && (
+            <span className="rounded bg-muted px-1.5 font-mono text-[11px] text-muted-foreground">
+              {visibles}/{columnas.length}
+            </span>
+          )}
+        </Button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content align="end" sideOffset={4} className="z-[60] min-w-[13rem] rounded-md border bg-card p-1 text-sm shadow-lg">
+          <DropdownMenu.Label className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Columnas visibles
+          </DropdownMenu.Label>
+          {columnas.map((nombre, i) => {
+            const marcada = !ocultas.includes(i);
+            const ultima = marcada && visibles === 1;
+            return (
+              <DropdownMenu.CheckboxItem
+                key={nombre}
+                checked={marcada}
+                disabled={ultima}
+                // Que el menú siga abierto para marcar varias seguidas.
+                onSelect={(e) => e.preventDefault()}
+                onCheckedChange={(v) => onCambiar(v ? ocultas.filter((x) => x !== i) : [...ocultas, i])}
+                className="flex cursor-default select-none items-center gap-2 rounded-sm px-2.5 py-1.5 outline-none data-[highlighted]:bg-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+              >
+                <span className={cn("flex size-4 items-center justify-center rounded border", marcada && "border-primary bg-primary text-primary-foreground")}>
+                  <DropdownMenu.ItemIndicator>
+                    <Check className="size-3" aria-hidden="true" />
+                  </DropdownMenu.ItemIndicator>
+                </span>
+                {nombre}
+              </DropdownMenu.CheckboxItem>
+            );
+          })}
+          {ocultas.length > 0 && (
+            <>
+              <DropdownMenu.Separator className="my-1 h-px bg-border" />
+              <DropdownMenu.Item
+                onSelect={() => onCambiar([])}
+                className="flex cursor-default select-none items-center rounded-sm px-2.5 py-1.5 text-muted-foreground outline-none data-[highlighted]:bg-accent data-[highlighted]:text-foreground"
+              >
+                Mostrar todas
+              </DropdownMenu.Item>
+            </>
+          )}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
 function esPermutacion(o: unknown, n: number): o is number[] {
   return Array.isArray(o) && o.length === n && [...o].sort((a, b) => a - b).every((v, k) => v === k);
 }
@@ -194,9 +294,11 @@ interface PropsTabla extends React.TableHTMLAttributes<HTMLTableElement> {
   // Paginación en el navegador: muestra solo las filas [desde, hasta) DESPUÉS
   // de ordenar, para que el orden abarque todas y no solo la página. Requiere id.
   tramo?: [number, number];
+  // Columnas ocultas, por su posición original (ver useColumnasOcultas). Requiere id.
+  ocultas?: number[];
 }
 
-export function Table({ id, ordenLocal = true, tramo, className, children, ...props }: PropsTabla) {
+export function Table({ id, ordenLocal = true, tramo, ocultas, className, children, ...props }: PropsTabla) {
   const [columnas, setColumnas] = React.useState<number[] | null>(() => (id ? leerSesion<number[]>(`${id}:columnas`) : null));
   const [orden, setOrden] = React.useState<{ col: number; asc: boolean } | null>(() =>
     id && ordenLocal ? leerSesion<{ col: number; asc: boolean }>(`${id}:orden`) : null,
@@ -215,12 +317,19 @@ export function Table({ id, ordenLocal = true, tramo, className, children, ...pr
     const n = filaCabeza ? React.Children.toArray(filaCabeza.props.children).length : 0;
     const vista = esPermutacion(columnas, n) ? columnas : Array.from({ length: n }, (_, k) => k);
     movidas = vista.some((v, k) => v !== k);
+    // Lo que se pinta: el orden elegido sin las columnas ocultas (nunca todas).
+    const enPantalla = vista.filter((o) => !ocultas?.includes(o));
+    const pintadas = enPantalla.length > 0 ? enPantalla : vista;
 
+    // de y a son posiciones en pantalla; se traducen al orden completo para que
+    // mover una columna no descoloque las ocultas.
     const mover = (de: number, a: number) => {
-      if (de === a || a < 0 || a >= n) return;
+      if (de === a || a < 0 || a >= pintadas.length) return;
+      const desde = vista.indexOf(pintadas[de]);
+      const hasta = vista.indexOf(pintadas[a]);
       const nueva = [...vista];
-      const [quitada] = nueva.splice(de, 1);
-      nueva.splice(a, 0, quitada);
+      const [quitada] = nueva.splice(desde, 1);
+      nueva.splice(hasta, 0, quitada);
       setColumnas(nueva);
       guardarSesion(`${id}:columnas`, nueva);
     };
@@ -292,7 +401,7 @@ export function Table({ id, ordenLocal = true, tramo, className, children, ...pr
           if (!esFila(fila)) return fila;
           const celdas = React.Children.toArray(fila.props.children);
           if (celdas.length !== n) return fila;
-          return React.cloneElement(fila, undefined, vista.map((original, pos) => encabezado(celdas[original], original, pos)));
+          return React.cloneElement(fila, undefined, pintadas.map((original, pos) => encabezado(celdas[original], original, pos)));
         });
         return React.cloneElement(parte, undefined, filas);
       }
@@ -311,7 +420,7 @@ export function Table({ id, ordenLocal = true, tramo, className, children, ...pr
         const visibles = tramo ? datos.slice(tramo[0], tramo[1]) : datos;
         return React.cloneElement(parte, undefined, [
           ...otras,
-          ...visibles.map(({ fila, celdas }) => React.cloneElement(fila, undefined, vista.map((original) => celdas[original]))),
+          ...visibles.map(({ fila, celdas }) => React.cloneElement(fila, undefined, pintadas.map((original) => celdas[original]))),
         ]);
       }
       return parte;
