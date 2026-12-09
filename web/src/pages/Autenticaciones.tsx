@@ -274,7 +274,7 @@ export default function Autenticaciones() {
               <ThOrden campo="metodo" orden={orden} onOrden={ordenar}>
                 Método
               </ThOrden>
-              <ThOrden campo="detalle" orden={orden} onOrden={ordenar}>
+              <ThOrden campo="detalle" orden={orden} onOrden={ordenar} className="text-center">
                 Grupo o motivo
               </ThOrden>
             </tr>
@@ -356,17 +356,17 @@ export default function Autenticaciones() {
                     </div>
                   </Td>
                   <Td className="whitespace-nowrap py-1.5">{a.metodo || "—"}</Td>
-                  <Td className="py-1.5">
+                  <Td className="py-1.5 text-center">
                     {sondeo ? (
-                      <span className="block max-w-[18rem] truncate font-sans text-muted-foreground" title="Contraseña vacía al abrir la conexión. No es un intento fallido.">
+                      <span className="mx-auto block max-w-[18rem] truncate font-sans text-muted-foreground" title="Contraseña vacía al abrir la conexión. No es un intento fallido.">
                         Contraseña vacía al abrir la conexión. No es un intento fallido.
                       </span>
                     ) : rechazado ? (
-                      <span className="block max-w-[18rem] truncate font-semibold text-destructive" title={`${motivoLegible(a.motivo)} (${a.motivo})`}>
+                      <span className="mx-auto block max-w-[18rem] truncate font-semibold text-destructive" title={`${motivoLegible(a.motivo)} (${a.motivo})`}>
                         {motivoLegible(a.motivo)}
                       </span>
                     ) : (
-                      <span className="block max-w-[18rem] truncate" title={a.grupo || undefined}>
+                      <span className="mx-auto block max-w-[18rem] truncate" title={a.grupo || undefined}>
                         {a.grupo || "—"}
                       </span>
                     )}
