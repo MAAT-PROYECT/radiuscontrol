@@ -326,7 +326,7 @@ export default function Autenticaciones() {
                       <span className="max-w-[13rem] truncate font-sans" title={a.router || a.nas_identifier || undefined}>
                         {a.router || a.nas_identifier || "—"}
                       </span>
-                      <Copiable texto={a.ip_origen} className="text-xs text-muted-foreground" />
+                      <Copiable flotante texto={a.ip_origen} className="text-xs text-muted-foreground" />
                     </div>
                   </Td>
                   <Td className="py-1.5 font-sans text-center">
@@ -335,7 +335,9 @@ export default function Autenticaciones() {
                     </span>
                   </Td>
                   <Td className="whitespace-nowrap py-1.5 text-center">
-                    <div className="group/origen flex items-baseline justify-center gap-1">
+                    {/* pl-[22px] compensa el botón de copiar (18 px + 4 de hueco) para que la
+                        IP quede centrada; el lápiz flota a la derecha y no ocupa sitio. */}
+                    <div className={cn("group/origen relative inline-flex items-baseline gap-1", a.origen && "pl-[22px]")}>
                       <Copiable texto={a.origen} />
                       {a.origen_nombre && (
                         <span className="max-w-[10rem] truncate font-sans text-xs text-muted-foreground" title={a.origen_nombre}>
@@ -348,7 +350,7 @@ export default function Autenticaciones() {
                           onClick={() => setBorrador({ red: a.origen, nombre: a.origen_nombre, fija: true })}
                           aria-label={a.origen_nombre ? `Cambiar la descripción de ${a.origen}` : `Poner una descripción a ${a.origen}`}
                           title={a.origen_nombre ? "Cambiar la descripción" : "Poner una descripción a esta dirección"}
-                          className="self-center rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/origen:opacity-100 [@media(hover:none)]:opacity-60 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="absolute left-full top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/origen:opacity-100 [@media(hover:none)]:opacity-60 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <Pencil className="size-3.5" aria-hidden="true" />
                         </button>

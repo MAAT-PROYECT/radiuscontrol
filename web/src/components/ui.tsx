@@ -526,7 +526,9 @@ export function Td({ className, valor: _valor, ...props }: React.TdHTMLAttribute
 
 // Dato técnico (IP, red) con un botón para copiarlo que aparece al pasar el
 // ratón o al llegar con el teclado; en pantallas táctiles está siempre.
-export function Copiable({ texto, className }: { texto: string | null | undefined; className?: string }) {
+// flotante: el botón no ocupa sitio (queda a la derecha, fuera del flujo), para
+// que un texto centrado quede de verdad en el centro de la celda.
+export function Copiable({ texto, className, flotante = false }: { texto: string | null | undefined; className?: string; flotante?: boolean }) {
   const [hecho, setHecho] = React.useState(false);
   if (!texto) return <span className={className}>—</span>;
   const copiar = async () => {
@@ -539,14 +541,17 @@ export function Copiable({ texto, className }: { texto: string | null | undefine
     }
   };
   return (
-    <span className={cn("group/copia inline-flex items-center gap-1 font-mono", className)}>
+    <span className={cn("group/copia inline-flex items-center gap-1 font-mono", flotante && "relative", className)}>
       <span className="whitespace-nowrap">{texto}</span>
       <button
         type="button"
         onClick={copiar}
         aria-label={hecho ? "Copiado" : `Copiar ${texto}`}
         title={hecho ? "Copiado" : "Copiar"}
-        className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/copia:opacity-100 [@media(hover:none)]:opacity-100"
+        className={cn(
+          "rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/copia:opacity-100 [@media(hover:none)]:opacity-100",
+          flotante && "absolute left-full top-1/2 ml-0.5 -translate-y-1/2 bg-card",
+        )}
       >
         {hecho ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
       </button>
