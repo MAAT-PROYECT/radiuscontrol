@@ -219,7 +219,10 @@ Organizada en pestañas, que se recuerdan mientras dure la sesión: **Operadores
 - La contraseña de un usuario MikroTik y el secreto de un router solo los puede ver un
   administrador, y cada consulta queda anotada con quién la hizo y desde dónde.
 - Sesiones abiertas a la vista, con cierre individual o de todas las demás. Una sesión se
-  cierra sola tras 30 minutos sin actividad y caduca a las 12 horas.
+  cierra sola tras 30 minutos sin actividad y caduca a las 12 horas. Quien vuelve a una
+  pestaña abierta después de ese cierre ve «Tu sesión se cerró tras 30 minutos sin
+  actividad», aunque el servidor la hubiera cerrado antes por su cuenta: el historial
+  guarda el hash del token de cada sesión (nunca el token) para reconocerla.
 - Historial de sesiones: cuándo entró y cuándo salió cada operador, desde qué dirección,
   cuánto tiempo estuvo conectado y por qué terminó la sesión (cerró él, 30 minutos sin
   actividad, caducó, la cerró otro operador —con su nombre—, cambio de contraseña, acceso

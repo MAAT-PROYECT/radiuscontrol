@@ -178,7 +178,22 @@ func (a *App) operadorDeSesion(r *http.Request) (*Operador, error) {
 		WHERE s.token_hash = $1 AND s.expira > now() AND o.activo`,
 		hashToken(c.Value), inactividadMax.String()).
 		Scan(&op.ID, &op.SesionID, &op.Usuario, &op.Rol, &op.TOTP, &op.Expira, &inactiva)
+	porInactividad := &errHTTP{codigo: http.StatusUnauthorized,
+		msg:   fmt.Sprintf("Tu sesión se cerró tras %d minutos sin actividad.", int(inactividadMax.Minutes())),
+		extra: map[string]any{"motivo": "inactividad"}}
 	if errors.Is(err, pgx.ErrNoRows) {
+		// La sesión ya no está abierta. Si el barrido (bucleSesiones) la cerró
+		// por inactividad antes de que su dueño volviera, el historial lo dice
+		// y se le avisa igual que si la petición hubiera llegado antes.
+		var motivo string
+		e := a.db.QueryRow(ctx, `SELECT coalesce(motivo, '') FROM historial_sesiones
+			WHERE token_hash = $1 ORDER BY salida DESC NULLS LAST LIMIT 1`, hashToken(c.Value)).Scan(&motivo)
+		if e == nil && motivo == "inactividad" {
+			return nil, porInactividad
+		}
+		if e != nil && !errors.Is(e, pgx.ErrNoRows) {
+			return nil, e
+		}
 		return nil, sinSesion
 	}
 	if err != nil {
@@ -186,9 +201,7 @@ func (a *App) operadorDeSesion(r *http.Request) (*Operador, error) {
 	}
 	if inactiva {
 		a.cerrarInactivas(ctx, op.SesionID)
-		return nil, &errHTTP{codigo: http.StatusUnauthorized,
-			msg:   fmt.Sprintf("Tu sesión se cerró tras %d minutos sin actividad.", int(inactividadMax.Minutes())),
-			extra: map[string]any{"motivo": "inactividad"}}
+		return nil, porInactividad
 	}
 	// Las consultas que el panel hace solo (refrescos periódicos) llevan esta
 	// cabecera y no cuentan como actividad de la persona.
