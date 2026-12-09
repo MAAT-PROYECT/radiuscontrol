@@ -487,7 +487,9 @@ agente las repone o las quita en un minuto como mucho.
 `despliegue/probar.sh` ejecuta más de 260 pruebas de extremo a extremo en el propio
 servidor: usa la API como lo haría el panel y verifica el resultado con logins RADIUS
 reales contra FreeRADIUS y con las reglas reales de UFW. Crea sus propios datos, con su
-propia cuenta, y los borra al terminar. La evidencia queda en `despliegue/evidencias/`.
+propia cuenta, y los borra al terminar. La evidencia queda solo en el servidor, en `/root/radiuscontrol-evidencias/` (accesible solo
+para root y fuera de la carpeta del repositorio, porque lleva datos reales); otra carpeta
+con `RC_EVIDENCIAS=/ruta bash probar.sh`.
 
 ## Límites conocidos
 

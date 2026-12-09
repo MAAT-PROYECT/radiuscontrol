@@ -3,7 +3,8 @@
 # resultado con logins RADIUS reales contra FreeRADIUS.
 #
 # Crea un router y un usuario de prueba, y los borra al terminar. La evidencia
-# queda en evidencias/, con secretos y contraseñas enmascarados.
+# queda en /root/radiuscontrol-evidencias/ (o en RC_EVIDENCIAS), con secretos y
+# contraseñas enmascarados.
 set -uo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,8 +12,13 @@ cd "$DIR"
 
 API="http://127.0.0.1:8080"
 RADIUS="radiuscontrol-freeradius"
-mkdir -p "$DIR/evidencias"
-EVIDENCIA="$DIR/evidencias/evidencia-$(date +%Y%m%d-%H%M%S).txt"
+# Fuera de la carpeta del repositorio: las evidencias llevan datos reales del
+# servidor (IPs, nombres de routers) y así no pueden acabar en git aunque se
+# toque el .gitignore. Solo root las lee.
+EVIDENCIAS="${RC_EVIDENCIAS:-/root/radiuscontrol-evidencias}"
+install -d -m 700 "$EVIDENCIAS"
+EVIDENCIA="$EVIDENCIAS/evidencia-$(date +%Y%m%d-%H%M%S).txt"
+umask 077
 # Las pruebas usan una cuenta de administrador propia, creada por la consola
 # del servidor, para no depender de la contraseña de ninguna persona.
 ADMIN_PRUEBA="admin-prueba-automatica"
