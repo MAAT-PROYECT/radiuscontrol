@@ -56,14 +56,15 @@ function salidaSesion(a: Autenticacion) {
   if (a.resultado !== "aceptado") return null;
   switch (a.sesion) {
     case "cerrada":
+      // Fecha y motivo en una línea, para que la fila no crezca.
       return (
-        <>
-          <div className="text-muted-foreground">{a.salida ? fecha(a.salida) : "—"}</div>
-          {a.motivo_salida && <div className="font-sans text-xs text-muted-foreground">{motivoSalidaRouter(a.motivo_salida)}</div>}
-        </>
+        <span className="flex items-baseline gap-2" title={a.motivo_salida ? motivoSalidaRouter(a.motivo_salida) : undefined}>
+          <span className="text-muted-foreground">{a.salida ? fecha(a.salida) : "—"}</span>
+          {a.motivo_salida && <span className="font-sans text-xs text-muted-foreground/80">{motivoSalidaRouter(a.motivo_salida)}</span>}
+        </span>
       );
     case "abierta":
-      return <Punto tono="success">Abierta</Punto>;
+      return <Punto className="text-[13px]" tono="success">Abierta</Punto>;
     case "sin_cierre":
       return (
         <span className="font-sans text-muted-foreground" title="El router no avisó de la salida en 7 días">
