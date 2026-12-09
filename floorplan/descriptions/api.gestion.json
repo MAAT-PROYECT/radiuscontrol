@@ -1,0 +1,20 @@
+{
+  "files": {
+    "api/accesos.go": {
+      "name": "Quién entra a cada router",
+      "description": "Guarda para cada router si entran todos los usuarios activos o solo los elegidos y con qué permiso, y aplica cambios masivos a varios routers."
+    },
+    "api/origenes.go": {
+      "name": "Nombres de direcciones",
+      "description": "Permite poner nombre a una dirección o red para que los registros muestren «Oficina» en lugar de la IP."
+    },
+    "api/routers.go": {
+      "name": "Routers",
+      "description": "Alta, edición y baja de routers con sus redes de origen y su secreto RADIUS; genera el script que se pega en el MikroTik."
+    },
+    "api/usuarios.go": {
+      "name": "Usuarios de los routers",
+      "description": "Alta, edición y baja de las personas que entran a los MikroTik, con su grupo y su contraseña, que un administrador puede consultar."
+    }
+  }
+}

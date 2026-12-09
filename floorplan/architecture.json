@@ -1,0 +1,89 @@
+{
+  "$schema": "floorplan/architecture@1",
+  "audience": "everyone",
+  "editor": "vscode",
+  "project": {
+    "name": "RadiusControl",
+    "summary": "Sustituye a User Manager en el login administrativo de los routers MikroTik (WinBox, SSH, WebFig). El panel guarda routers, usuarios y accesos; el servidor principal genera con ellos la configuración de FreeRADIUS, que autentica por su cuenta aunque el panel y la base de datos caigan.",
+    "entrypoints": ["api/main.go", "web/src/main.tsx", "install.sh"]
+  },
+  "nodes": [
+    { "id": "web", "label": "Panel web", "kind": "ui", "summary": "Las pantallas que usa el operador para dar de alta routers y usuarios, decidir quién entra a cada router y revisar los inicios de sesión.", "paths": ["web/**"] },
+    { "id": "web.pantallas", "parent": "web", "label": "Pantallas", "kind": "feature", "summary": "Una pantalla por sección del menú: inicio, routers, usuarios, autenticaciones, seguridad, configuración y actualización.", "paths": ["web/src/pages/**"] },
+    { "id": "web.ventanas", "parent": "web", "label": "Ventanas y fichas", "kind": "feature", "summary": "Las ventanas emergentes de las pantallas: accesos por router, accesos al servidor, mi cuenta, orígenes, limpieza de registros, migración y actualización.", "paths": ["web/src/components/**"] },
+    { "id": "web.base", "parent": "web", "label": "Piezas comunes", "kind": "library", "summary": "Botones, tablas y ventanas compartidos, el menú, el aviso de inactividad y la única vía por la que el panel habla con el servidor principal.", "paths": ["web/src/components/ui.tsx", "web/src/lib/**", "web/src/*.{ts,tsx,css}", "web/*.{js,ts,html}"] },
+
+    { "id": "api", "label": "Servidor principal", "kind": "service", "summary": "Atiende al panel, guarda todo en la base de datos, genera y activa la configuración de FreeRADIUS y lee sus registros de inicios de sesión.", "paths": ["api/**"], "exclude": ["api/**/*_test.go", "api/migraciones/**"] },
+    { "id": "api.entrada", "parent": "api", "label": "Arranque y control de peticiones", "kind": "feature", "summary": "Arranca el servidor, define qué peticiones existen y comprueba en cada una la sesión, el rol y los bloqueos por IP o por intentos fallidos.", "paths": ["api/main.go", "api/http.go", "api/limite.go", "api/bloqueo.go", "api/cripto.go"] },
+    { "id": "api.gestion", "parent": "api", "label": "Routers, usuarios y accesos", "kind": "feature", "summary": "Alta, edición y baja de routers con su secreto RADIUS, de los usuarios que entran a ellos y de quién puede entrar a cada router.", "paths": ["api/routers.go", "api/usuarios.go", "api/accesos.go", "api/origenes.go"] },
+    { "id": "api.compilar", "parent": "api", "label": "Generar configuración de FreeRADIUS", "kind": "feature", "summary": "Convierte lo guardado en el panel en la configuración de FreeRADIUS, la valida con el propio FreeRADIUS y solo la activa si es correcta.", "paths": ["api/compilar.go"] },
+    { "id": "api.registros", "parent": "api", "label": "Registros y resumen", "kind": "worker", "summary": "Tareas en segundo plano que leen los inicios de sesión, las sesiones abiertas y las peticiones rechazadas de FreeRADIUS, las guardan y limpian lo antiguo; también arman el resumen de inicio.", "paths": ["api/registro.go", "api/contabilidad.go", "api/descartes.go", "api/purga.go", "api/resumen.go"] },
+    { "id": "api.cuenta", "parent": "api", "label": "Operadores y seguridad del panel", "kind": "feature", "summary": "Cuentas de quienes usan el panel, verificación en dos pasos, sesiones, auditoría, accesos al propio servidor, migración y actualizaciones.", "paths": ["api/seguridad.go", "api/servidor.go", "api/migracion.go", "api/actualizacion.go"] },
+
+    { "id": "datos", "label": "Cambios de la base de datos", "kind": "data", "summary": "Los pasos, en orden, que crean y amplían cómo se guardan routers, usuarios, operadores, sesiones y registros.", "paths": ["api/migraciones/**"] },
+
+    { "id": "radius", "label": "FreeRADIUS", "kind": "service", "summary": "Quien de verdad autentica a los operadores que entran a los routers; carga la configuración que genera el servidor principal y escribe los registros que este lee.", "paths": ["despliegue/freeradius/**"] },
+
+    { "id": "despliegue", "label": "Instalación y agentes del servidor", "kind": "infra", "summary": "Cómo se instala y arranca todo en el servidor, más los dos agentes que corren fuera de los contenedores: el del firewall y el de actualización.", "paths": ["despliegue/**", "install.sh"] },
+    { "id": "despliegue.firewall", "parent": "despliegue", "label": "Agente de firewall", "kind": "worker", "summary": "Abre o cierra en el firewall el puerto RADIUS de cada router activo y los accesos al panel y al SSH que se piden desde el panel; solo toca sus propias reglas.", "paths": ["despliegue/firewall/**"] },
+    { "id": "despliegue.actualizar", "parent": "despliegue", "label": "Agente de actualización", "kind": "worker", "summary": "Busca cada 30 minutos versiones nuevas y, cuando un administrador lo pide, respalda, instala, comprueba y vuelve atrás si algo falla.", "paths": ["despliegue/actualizar/**"] },
+    { "id": "despliegue.instalar", "parent": "despliegue", "label": "Instalación y pruebas", "kind": "script", "summary": "Instala o pone al día RadiusControl en un servidor y lanza las pruebas de extremo a extremo con inicios de sesión reales.", "paths": ["install.sh", "despliegue/*.sh"] },
+
+    { "id": "pruebas", "label": "Pruebas automáticas", "kind": "test", "summary": "Comprobaciones automáticas del servidor principal: lectura de registros, límites de intentos, migración y el conjunto general.", "paths": ["api/**/*_test.go"] },
+
+    { "id": "postgres", "label": "PostgreSQL", "kind": "external", "summary": "La base de datos donde se guarda todo lo del panel y los registros de inicios de sesión.", "packages": ["go:github.com/jackc/pgx*"] },
+    { "id": "routers", "label": "Routers MikroTik", "kind": "external", "summary": "La flota cuyos logins administrativos (WinBox, SSH, WebFig) se autentican contra FreeRADIUS." }
+  ],
+  "edges": [
+    { "from": "web/src/lib/api.ts", "to": "api.entrada", "kind": "http", "label": "/api/*", "description": "Todas las peticiones del panel pasan por esta función y llegan al servidor principal, que las reparte en main.go." },
+    { "from": "api.entrada", "to": "api.gestion", "kind": "call", "label": "routers, usuarios, accesos" },
+    { "from": "api.entrada", "to": "api.cuenta", "kind": "call", "label": "cuenta, operadores, servidor" },
+    { "from": "api.entrada", "to": "api.registros", "kind": "call", "label": "autenticaciones, resumen, purga" },
+    { "from": "api.gestion", "to": "api.compilar", "kind": "call", "label": "aplicar a los 2 s", "description": "Cada cambio guardado programa la generación de la configuración de FreeRADIUS." },
+    { "from": "api.compilar", "to": "radius", "kind": "config", "label": "configuración generada", "description": "Escribe la configuración en el volumen compartido /compilado; FreeRADIUS la carga solo si pasó la validación." },
+    { "from": "radius", "to": "api.registros", "kind": "data", "label": "registros", "description": "FreeRADIUS escribe en el volumen /registro los inicios de sesión, el accounting y las peticiones descartadas; la API los carga." },
+    { "from": "routers", "to": "radius", "kind": "rpc", "label": "RADIUS 1812/1813 udp", "description": "Cada router pregunta a FreeRADIUS si el operador puede entrar y le envía el accounting de la sesión." },
+    { "from": "api.compilar", "to": "despliegue.firewall", "kind": "config", "label": "redes aplicadas", "description": "El agente lee la configuración aplicada y abre el puerto RADIUS solo a las redes de los routers activos." },
+    { "from": "api.cuenta", "to": "despliegue.firewall", "kind": "config", "label": "accesos al servidor", "description": "Los accesos al panel y al SSH pedidos desde el panel se escriben en un archivo que el agente aplica en el firewall." },
+    { "from": "api.cuenta", "to": "despliegue.actualizar", "kind": "config", "label": "pedir actualización", "description": "El panel deja la petición; el agente la recoge, actualiza y deja el estado para que el panel lo muestre." },
+    { "from": "api", "to": "postgres", "kind": "data", "label": "lee y escribe" },
+    { "from": "datos", "to": "postgres", "kind": "data", "label": "crea las tablas" }
+  ],
+  "annotations": [
+    { "path": "api/main.go", "note": "Aquí se definen todas las peticiones (función rutas): privado = con sesión, admin = solo administradores, publico = solo el inicio de sesión.", "tags": ["hotspot"] },
+    { "path": "api/compilar.go", "note": "Corazón del sistema: si la configuración generada no valida, sigue la anterior y el panel muestra el motivo.", "tags": ["hotspot"] }
+  ],
+  "flows": [
+    {
+      "id": "cambio",
+      "title": "Guardar un cambio y que llegue a FreeRADIUS",
+      "steps": [
+        { "node": "web.pantallas", "note": "El operador da de alta un router o un usuario, o cambia quién entra a un router." },
+        { "node": "web/src/lib/api.ts", "note": "El panel envía la petición al servidor principal con su sesión." },
+        { "node": "api.entrada", "note": "Se comprueba la sesión, el rol y los bloqueos antes de aceptarla." },
+        { "node": "api.gestion", "note": "Valida y guarda el cambio en la base de datos." },
+        { "node": "api.compilar", "note": "A los dos segundos genera la configuración y la valida con FreeRADIUS; solo si es correcta la activa." },
+        { "node": "radius", "note": "FreeRADIUS carga la configuración nueva." },
+        { "node": "despliegue.firewall", "note": "El agente abre o cierra el puerto RADIUS para las redes de los routers activos." }
+      ]
+    },
+    {
+      "id": "login",
+      "title": "Un operador entra a un router",
+      "steps": [
+        { "node": "routers", "note": "El operador abre WinBox, SSH o WebFig; el router pregunta a FreeRADIUS." },
+        { "node": "radius", "note": "FreeRADIUS decide con la última configuración cargada, sin consultar la base de datos." },
+        { "node": "api.registros", "note": "El servidor principal lee del registro el intento y la sesión abierta y los guarda." },
+        { "node": "web.pantallas", "note": "El intento aparece en Autenticaciones y en el resumen de inicio." }
+      ]
+    }
+  ],
+  "tour": [
+    { "node": "web", "title": "El panel", "note": "Aquí el operador gestiona routers, usuarios y quién entra a cada router." },
+    { "node": "api", "title": "El servidor principal", "note": "Guarda lo del panel, comprueba permisos y genera la configuración de FreeRADIUS." },
+    { "node": "api.compilar", "title": "La pieza clave", "note": "Lo guardado solo llega a FreeRADIUS si la configuración generada valida." },
+    { "node": "radius", "title": "FreeRADIUS", "note": "Autentica a los operadores de los routers por su cuenta, aunque el panel caiga." },
+    { "node": "despliegue.firewall", "title": "El firewall", "note": "Un agente abre el puerto RADIUS solo a los routers activos." },
+    { "node": "web/src/pages/Routers.tsx", "title": "Pantalla de routers", "note": "Donde se da de alta un router y se ve su secreto y su script." }
+  ]
+}

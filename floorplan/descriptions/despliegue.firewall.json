@@ -1,0 +1,8 @@
+{
+  "files": {
+    "despliegue/firewall/radiuscontrol-firewall.sh": {
+      "name": "Agente de firewall",
+      "description": "Mantiene en UFW el paso RADIUS de cada red de router aplicada y los accesos al panel y al SSH, tocando solo las reglas con su comentario."
+    }
+  }
+}

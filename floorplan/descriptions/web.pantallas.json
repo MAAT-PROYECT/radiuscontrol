@@ -1,0 +1,36 @@
+{
+  "files": {
+    "web/src/pages/Actualizacion.tsx": {
+      "name": "Pantalla de actualización",
+      "description": "Muestra la versión instalada, los cambios disponibles y el botón para actualizar."
+    },
+    "web/src/pages/Autenticaciones.tsx": {
+      "name": "Pantalla de autenticaciones",
+      "description": "Muestra cada intento de entrada a un router, con filtros, nombres de origen y el motivo de cada rechazo."
+    },
+    "web/src/pages/Configuracion.tsx": {
+      "name": "Pantalla de configuración",
+      "description": "Reúne los accesos al servidor, los nombres de direcciones, la limpieza de registros y la exportación de datos."
+    },
+    "web/src/pages/Inicio.tsx": {
+      "name": "Pantalla de inicio",
+      "description": "Muestra el resumen: inicios de sesión aceptados y rechazados, usuarios y routers más activos, y avisos de peticiones rechazadas."
+    },
+    "web/src/pages/Login.tsx": {
+      "name": "Inicio de sesión",
+      "description": "Pide usuario, contraseña y, si está activada, la verificación en dos pasos para entrar al panel."
+    },
+    "web/src/pages/Routers.tsx": {
+      "name": "Pantalla de routers",
+      "description": "Lista los routers y permite darlos de alta, editarlos, ver o rotar su secreto, copiar su script y decidir quién entra."
+    },
+    "web/src/pages/Seguridad.tsx": {
+      "name": "Pantalla de seguridad",
+      "description": "Gestiona los operadores del panel, sus sesiones, las IP bloqueadas y la auditoría de lo que hace cada uno."
+    },
+    "web/src/pages/Usuarios.tsx": {
+      "name": "Pantalla de usuarios",
+      "description": "Lista las personas que entran a los MikroTik y permite crearlas, editarlas, cambiar su contraseña y borrarlas."
+    }
+  }
+}

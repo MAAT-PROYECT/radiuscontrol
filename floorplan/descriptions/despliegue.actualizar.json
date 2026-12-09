@@ -1,0 +1,8 @@
+{
+  "files": {
+    "despliegue/actualizar/radiuscontrol-actualizar.sh": {
+      "name": "Agente de actualización",
+      "description": "Busca cambios cada 30 minutos y, cuando un administrador lo pide, respalda, instala, comprueba y vuelve a la versión anterior si algo falla."
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "files": {
+    "web/src/components/Accesos.tsx": {
+      "name": "Accesos por router",
+      "description": "Bloque «Quién puede entrar» de la ficha de un router, con permiso por usuario, y la ventana de cambios masivos."
+    },
+    "web/src/components/AccesoServidor.tsx": {
+      "name": "Accesos al servidor",
+      "description": "Apartado para abrir o quitar redes que llegan al panel y al SSH, y ver lo que tiene aplicado el firewall."
+    },
+    "web/src/components/Actualizacion.tsx": {
+      "name": "Estado de actualización",
+      "description": "Consulta y comparte con el resto del panel si hay una versión nueva, para avisar en el menú."
+    },
+    "web/src/components/AvisoDescartes.tsx": {
+      "name": "Aviso de peticiones rechazadas",
+      "description": "Avisa cuando llegan peticiones de routers desconocidos o con el secreto equivocado."
+    },
+    "web/src/components/Limpieza.tsx": {
+      "name": "Limpieza de registros",
+      "description": "Ajusta cuántos días se guardan los registros y con qué uso de disco se limpia, y permite lanzar una limpieza."
+    },
+    "web/src/components/MenuUsuario.tsx": {
+      "name": "Menú de la cuenta",
+      "description": "Menú del operador conectado: mi cuenta, aviso de actualización y cerrar sesión."
+    },
+    "web/src/components/MiCuenta.tsx": {
+      "name": "Mi cuenta",
+      "description": "Ventana donde cada operador cambia su contraseña y activa o quita la verificación en dos pasos."
+    },
+    "web/src/components/Migracion.tsx": {
+      "name": "Exportar datos",
+      "description": "Descarga la base de datos cifrada para llevarla a otro servidor."
+    },
+    "web/src/components/Origenes.tsx": {
+      "name": "Nombres de direcciones",
+      "description": "Lista y ventana para poner nombre a una dirección o red."
+    },
+    "web/src/components/Vaciar.tsx": {
+      "name": "Vaciar un registro",
+      "description": "Botón que borra un registro entero o lo anterior a unos días, pidiendo confirmación."
+    }
+  }
+}

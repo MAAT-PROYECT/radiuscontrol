@@ -1,0 +1,24 @@
+{
+  "files": {
+    "api/contabilidad_test.go": {
+      "name": "Pruebas de sesiones abiertas",
+      "description": "Comprueba que se lean bien los avisos de inicio y fin de sesión de los routers."
+    },
+    "api/descartes_test.go": {
+      "name": "Pruebas de peticiones rechazadas",
+      "description": "Comprueba que se lean bien las líneas de peticiones ignoradas por FreeRADIUS."
+    },
+    "api/limite_test.go": {
+      "name": "Pruebas del tope de intentos",
+      "description": "Comprueba que el tope de reintentos de contraseña bloquee y se libere a tiempo."
+    },
+    "api/migracion_test.go": {
+      "name": "Pruebas de la exportación",
+      "description": "Comprueba que la exportación cifrada se descifre con la clave correcta y falle con otra."
+    },
+    "api/radiuscontrol_test.go": {
+      "name": "Pruebas generales",
+      "description": "Comprueba el cifrado, los hashes, la validación de redes y secretos, la lectura del registro y que la configuración generada sea siempre la misma."
+    }
+  }
+}

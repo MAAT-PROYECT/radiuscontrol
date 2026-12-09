@@ -1,0 +1,24 @@
+{
+  "files": {
+    "api/bloqueo.go": {
+      "name": "Bloqueo por IP",
+      "description": "Bloquea las direcciones con demasiados inicios de sesión fallidos en el panel y permite a un administrador desbloquearlas."
+    },
+    "api/cripto.go": {
+      "name": "Cifrado y contraseñas",
+      "description": "Cifra los secretos guardados con la clave maestra, guarda las contraseñas del panel con un hash lento y calcula el hash que necesita MS-CHAPv2."
+    },
+    "api/http.go": {
+      "name": "Control de cada petición",
+      "description": "Comprueba en cada petición la sesión, el rol y la cabecera propia del panel, cierra las sesiones inactivas y responde los errores de forma uniforme."
+    },
+    "api/limite.go": {
+      "name": "Tope de intentos de contraseña",
+      "description": "Limita cuántas veces se puede reintentar la contraseña actual con la sesión ya abierta, para que una sesión robada no sirva para adivinarla."
+    },
+    "api/main.go": {
+      "name": "Arranque del servidor",
+      "description": "Lee los ajustes y secretos, aplica los cambios de la base de datos, crea el primer administrador y declara todas las peticiones del panel con quién puede hacerlas."
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "files": {
+    "web/index.html": {
+      "name": "Página base",
+      "description": "Página que carga el panel, con su icono y sin que los buscadores la indexen."
+    },
+    "web/postcss.config.js": {
+      "name": "Procesado de estilos",
+      "description": "Prepara los estilos del panel al compilarlo."
+    },
+    "web/src/App.tsx": {
+      "name": "Marco del panel",
+      "description": "Decide qué pantalla mostrar, pinta el menú lateral con el estado de FreeRADIUS y del firewall, y manda al login si no hay sesión."
+    },
+    "web/src/components/ui.tsx": {
+      "name": "Piezas de las pantallas",
+      "description": "Botones, campos, tablas con columnas ocultables, ventanas y etiquetas que usan todas las pantallas."
+    },
+    "web/src/contexto.tsx": {
+      "name": "Sesión y estado compartido",
+      "description": "Recuerda quién está conectado y el estado de FreeRADIUS para todas las pantallas, y cierra la sesión por inactividad."
+    },
+    "web/src/filtro.tsx": {
+      "name": "Filtro compartido",
+      "description": "Guarda el filtro elegido para que se mantenga al pasar del inicio a las autenticaciones."
+    },
+    "web/src/index.css": {
+      "name": "Estilos y temas",
+      "description": "Colores del tema oscuro y claro y estilos generales del panel."
+    },
+    "web/src/lib/actividad.ts": {
+      "name": "Auditoría legible",
+      "description": "Convierte el detalle técnico de la auditoría en frases en español."
+    },
+    "web/src/lib/api.ts": {
+      "name": "Conexión con el servidor",
+      "description": "Única vía por la que el panel habla con el servidor principal; marca qué peticiones son del operador y cuáles automáticas."
+    },
+    "web/src/lib/utils.ts": {
+      "name": "Formatos",
+      "description": "Muestra fechas en hora de Ecuador, duraciones cortas y traduce a español los motivos de rechazo de FreeRADIUS."
+    },
+    "web/src/main.tsx": {
+      "name": "Arranque del panel",
+      "description": "Pone en marcha el panel en el navegador con el tema y las fuentes."
+    },
+    "web/src/version.ts": {
+      "name": "Versión",
+      "description": "Número de versión que se ve al pie del menú y en el login."
+    },
+    "web/tailwind.config.js": {
+      "name": "Ajustes de estilos",
+      "description": "Colores, fuentes y tamaños base de los estilos del panel."
+    },
+    "web/vite.config.ts": {
+      "name": "Ajustes de compilación",
+      "description": "Compila el panel y, al desarrollar, envía las peticiones al servidor principal local."
+    }
+  }
+}

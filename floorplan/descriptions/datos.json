@@ -1,0 +1,68 @@
+{
+  "files": {
+    "api/migraciones/001_inicial.sql": {
+      "name": "Tablas iniciales",
+      "description": "Crea las tablas base: operadores y sesiones del panel, routers con su secreto cifrado y sus redes, sin redes superpuestas."
+    },
+    "api/migraciones/002_empresas_y_registro.sql": {
+      "name": "Empresas y registro",
+      "description": "Añade empresas para agrupar routers y la tabla de inicios de sesión."
+    },
+    "api/migraciones/003_seguridad_del_panel.sql": {
+      "name": "Seguridad del panel",
+      "description": "Añade la verificación en dos pasos, el último acceso y las sesiones revocables de los operadores."
+    },
+    "api/migraciones/004_bloqueo_por_ip.sql": {
+      "name": "Bloqueo por IP",
+      "description": "Añade dónde se guardan los fallos y bloqueos por dirección."
+    },
+    "api/migraciones/005_inactividad_de_sesiones.sql": {
+      "name": "Inactividad de sesiones",
+      "description": "Anota la última acción de la persona en cada sesión, sin contar los refrescos automáticos."
+    },
+    "api/migraciones/006_accesos_por_router.sql": {
+      "name": "Accesos por router",
+      "description": "Añade el modo de acceso de cada router y quién entra con qué permiso."
+    },
+    "api/migraciones/007_purga_de_registros.sql": {
+      "name": "Limpieza de registros",
+      "description": "Añade los ajustes y el historial de la limpieza de registros."
+    },
+    "api/migraciones/008_accesos_al_servidor.sql": {
+      "name": "Accesos al servidor",
+      "description": "Añade las redes que llegan al panel y al SSH del servidor."
+    },
+    "api/migraciones/009_huellas_con_clave.sql": {
+      "name": "Huellas con clave",
+      "description": "Las huellas de cada versión de la configuración pasan a ser con clave, porque los archivos llevan secretos."
+    },
+    "api/migraciones/010_indices_del_resumen.sql": {
+      "name": "Rapidez del resumen",
+      "description": "Añade índices para que el resumen de inicio cargue rápido."
+    },
+    "api/migraciones/011_clave_de_usuario_consultable.sql": {
+      "name": "Contraseña consultable",
+      "description": "Guarda también cifrada la contraseña de cada usuario MikroTik para que un administrador pueda consultarla."
+    },
+    "api/migraciones/012_origenes_con_nombre.sql": {
+      "name": "Nombres de direcciones",
+      "description": "Añade la lista de direcciones y redes con nombre."
+    },
+    "api/migraciones/013_peticiones_descartadas.sql": {
+      "name": "Peticiones rechazadas",
+      "description": "Añade dónde se guardan las peticiones que FreeRADIUS ignora."
+    },
+    "api/migraciones/014_historial_de_sesiones.sql": {
+      "name": "Historial de sesiones",
+      "description": "Añade el historial de sesiones del panel."
+    },
+    "api/migraciones/015_sesiones_en_routers.sql": {
+      "name": "Sesiones en routers",
+      "description": "Añade las sesiones abiertas en los routers a partir del accounting."
+    },
+    "api/migraciones/016_motivo_de_sesion_cerrada.sql": {
+      "name": "Motivo de cierre",
+      "description": "Guarda en el historial el hash de cada sesión del panel para poder decir, a quien vuelve con una sesión ya cerrada, por qué se cerró."
+    }
+  }
+}

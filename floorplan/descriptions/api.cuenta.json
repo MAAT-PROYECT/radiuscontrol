@@ -1,0 +1,20 @@
+{
+  "files": {
+    "api/actualizacion.go": {
+      "name": "Actualizaciones",
+      "description": "Muestra lo que el agente de actualización encontró y le pasa las peticiones de buscar o instalar una versión nueva."
+    },
+    "api/migracion.go": {
+      "name": "Llevar los datos a otro servidor",
+      "description": "Exporta la base de datos cifrada con una clave propia para restaurarla en otro servidor, y ofrece el comando para descifrarla."
+    },
+    "api/seguridad.go": {
+      "name": "Operadores del panel",
+      "description": "Cuentas de quienes usan el panel, sus roles, la verificación en dos pasos, el cambio de contraseña y el desbloqueo de cuentas."
+    },
+    "api/servidor.go": {
+      "name": "Accesos al servidor",
+      "description": "Decide qué redes llegan al panel y al SSH del servidor, con salvaguardas para no dejar fuera al propio operador, y lo deja para el agente de firewall."
+    }
+  }
+}

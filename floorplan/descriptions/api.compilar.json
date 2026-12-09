@@ -1,0 +1,8 @@
+{
+  "files": {
+    "api/compilar.go": {
+      "name": "Generar y activar la configuración",
+      "description": "Arma la configuración de FreeRADIUS con lo guardado, la valida con el propio FreeRADIUS, la activa solo si es correcta y anota qué tiene cargado FreeRADIUS y el firewall."
+    }
+  }
+}

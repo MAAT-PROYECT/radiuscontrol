@@ -1,0 +1,24 @@
+{
+  "files": {
+    "api/contabilidad.go": {
+      "name": "Sesiones abiertas en los routers",
+      "description": "Lee el aviso de inicio y fin de cada sesión que envían los routers y la enlaza con su inicio de sesión, marcando las que nunca se cerraron."
+    },
+    "api/descartes.go": {
+      "name": "Peticiones rechazadas sin respuesta",
+      "description": "Recoge las peticiones que FreeRADIUS ignora (router desconocido o secreto equivocado) y las muestra para detectar routers mal configurados."
+    },
+    "api/purga.go": {
+      "name": "Limpieza de registros",
+      "description": "Borra los registros antiguos según los días configurados, hace una limpieza de emergencia si el disco se llena y permite vaciarlos a mano."
+    },
+    "api/registro.go": {
+      "name": "Registro de autenticaciones",
+      "description": "Lee en segundo plano los inicios de sesión que escribe FreeRADIUS, los guarda sin perder ni repetir líneas y los muestra filtrados y paginados."
+    },
+    "api/resumen.go": {
+      "name": "Resumen de inicio",
+      "description": "Cuenta inicios de sesión aceptados y rechazados, usuarios y routers más activos para la pantalla de inicio, sin preguntar a ningún router."
+    }
+  }
+}

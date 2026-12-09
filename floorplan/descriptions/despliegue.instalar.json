@@ -1,0 +1,16 @@
+{
+  "files": {
+    "despliegue/instalar.sh": {
+      "name": "Instalador",
+      "description": "Instala o actualiza RadiusControl en el servidor: crea los secretos la primera vez, levanta los contenedores y los agentes, y lanza las pruebas."
+    },
+    "despliegue/probar.sh": {
+      "name": "Pruebas de extremo a extremo",
+      "description": "Usa el servidor principal como el panel y comprueba el resultado con inicios de sesión RADIUS reales contra FreeRADIUS."
+    },
+    "install.sh": {
+      "name": "Instalación rápida",
+      "description": "Descarga el repositorio en /root/radiuscontrol y ejecuta el instalador; en un servidor que ya lo tiene, lo pone al día sin regenerar secretos."
+    }
+  }
+}

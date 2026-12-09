@@ -1,0 +1,12 @@
+{
+  "files": {
+    "despliegue/freeradius/arranque.sh": {
+      "name": "Arranque de FreeRADIUS",
+      "description": "Arranca FreeRADIUS con la última configuración activada y lo recarga cuando el servidor principal activa una nueva."
+    },
+    "despliegue/freeradius/preparar.sh": {
+      "name": "Preparar FreeRADIUS",
+      "description": "Añade a FreeRADIUS el registro de autenticaciones y la regla de accesos por router al construirlo; si algo no encaja, la construcción falla."
+    }
+  }
+}
