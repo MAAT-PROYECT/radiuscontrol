@@ -55,6 +55,13 @@ function useResumenEstado(): { tono: "ok" | "aviso" | "fallo" | "nada"; texto: s
   return { tono: "ok", texto: "En vivo" };
 }
 
+// Barra lateral en escritorio: franja de iconos que se despliega al pasar el
+// ratón o al entrar con el teclado. Estas clases muestran lo que solo cabe
+// desplegada (textos, títulos de grupo, el recuadro de estado y el pie).
+const soloDesplegada =
+  "md:opacity-0 md:transition-opacity md:group-hover/barra:opacity-100 md:group-focus-within/barra:opacity-100 motion-reduce:transition-none";
+const soloPlegada = "hidden md:block md:group-hover/barra:hidden md:group-focus-within/barra:hidden";
+
 const colorTono = { ok: "bg-success", aviso: "bg-warning", fallo: "bg-destructive", nada: "bg-muted-foreground" };
 const textoTono = { ok: "text-success", aviso: "text-warning", fallo: "text-destructive", nada: "text-muted-foreground" };
 
@@ -127,14 +134,22 @@ function EstadoServicio() {
   const fw = !estado?.firewall ? "nada" : !estado.firewall.ufw_activo ? "fallo" : estado.firewall_al_dia ? "ok" : "aviso";
   const redes = estado?.firewall?.redes.length ?? 0;
   const fila = "flex items-center justify-between gap-2";
+  const textoFr = fr === "ok" ? "En marcha" : fr === "aviso" ? "Cargando" : "Sin datos";
+  const textoFw = fw === "nada" ? "Sin datos" : fw === "fallo" ? "UFW inactivo" : `${redes} ${redes === 1 ? "red" : "redes"}`;
   return (
-    <div className="mx-3 hidden rounded-md border bg-background p-3 text-xs md:block">
+    <>
+    {/* Plegada: solo los dos puntos de estado, centrados en la franja. */}
+    <div className={cn(soloPlegada, "mx-auto w-fit space-y-2 py-3")} aria-hidden="true">
+      <span className="flex justify-center" title={`FreeRADIUS: ${textoFr}`}><Punto tono={fr} /></span>
+      <span className="flex justify-center" title={`Firewall: ${textoFw}`}><Punto tono={fw} /></span>
+    </div>
+    <div className="mx-3 hidden w-[216px] rounded-md border bg-background p-3 text-xs md:group-hover/barra:block md:group-focus-within/barra:block">
       <div className={fila}>
         <span className="flex items-center gap-2 font-medium">
           <Punto tono={fr} />
           FreeRADIUS
         </span>
-        <span className={textoTono[fr]}>{fr === "ok" ? "En marcha" : fr === "aviso" ? "Cargando" : "Sin datos"}</span>
+        <span className={textoTono[fr]}>{textoFr}</span>
       </div>
       <div className={cn(fila, "mt-2 text-muted-foreground")}>
         <span>Autenticación</span>
@@ -145,11 +160,10 @@ function EstadoServicio() {
           <Punto tono={fw} />
           Firewall
         </span>
-        <span className="text-muted-foreground">
-          {fw === "nada" ? "Sin datos" : fw === "fallo" ? "UFW inactivo" : <span className="font-mono">{redes} {redes === 1 ? "red" : "redes"}</span>}
-        </span>
+        <span className={cn("text-muted-foreground", fw === "ok" || fw === "aviso" ? "font-mono" : "")}>{textoFw}</span>
       </div>
     </div>
+    </>
   );
 }
 
@@ -160,7 +174,7 @@ function PieMenu() {
   const act = useActualizacion();
   const instalado = act.datos?.busqueda?.instalado;
   return (
-    <div className="hidden space-y-0.5 px-4 py-3 text-xs text-muted-foreground md:block">
+    <div className={cn("hidden w-[240px] space-y-0.5 px-4 py-3 text-xs text-muted-foreground md:block", soloDesplegada)}>
       <p title={instalado ? `Instalada: ${versionCorta(instalado)}` : undefined}>Versión {VERSION}</p>
       <p>Desarrollado por MAAT</p>
     </div>
@@ -204,12 +218,15 @@ function Marco({ children }: { children: React.ReactNode }) {
   };
   return (
     <div className="min-h-screen md:flex">
-      {/* En escritorio el menú queda fijo a la altura de la ventana, con el
-          estado del servicio y el pie al fondo. */}
-      <aside className="border-b bg-card md:sticky md:top-0 md:flex md:h-screen md:w-[240px] md:shrink-0 md:flex-col md:self-start md:overflow-y-auto md:border-b-0 md:border-r">
-        <div className="flex items-center gap-2.5 px-4 md:h-[56px] md:border-b max-md:py-3">
+      {/* En escritorio el menú es una franja fija de iconos (64 px) que al pasar
+          el ratón, o al entrar con el teclado, se despliega a 240 px POR ENCIMA
+          del contenido, sin moverlo. El hueco de la franja lo guarda este
+          separador. En el teléfono sigue siendo la fila de arriba. */}
+      <div className="hidden md:block md:w-16 md:shrink-0" aria-hidden="true" />
+      <aside className="group/barra border-b bg-card md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:w-16 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r md:transition-[width,box-shadow] md:duration-200 md:ease-out md:hover:w-[240px] md:hover:shadow-xl md:hover:delay-150 md:focus-within:w-[240px] md:focus-within:shadow-xl motion-reduce:transition-none">
+        <div className="flex items-center gap-2.5 px-4 md:h-[56px] md:shrink-0 md:border-b md:px-[22px] max-md:py-3">
           <ShieldCheck className="size-5 shrink-0 text-primary" aria-hidden="true" />
-          <div className="leading-tight">
+          <div className={cn("whitespace-nowrap leading-tight", soloDesplegada)}>
             <p className="font-semibold tracking-tight">RadiusControl</p>
             <p className="text-[11px] text-muted-foreground">FreeRADIUS • AAA</p>
           </div>
@@ -217,22 +234,25 @@ function Marco({ children }: { children: React.ReactNode }) {
         <nav className="flex gap-1 overflow-x-auto px-3 pb-2 scrollbar-none [mask-image:linear-gradient(to_right,black_85%,transparent_100%)] md:[mask-image:none] md:flex-col md:gap-0 md:overflow-visible md:px-3 md:py-3">
           {grupos.map((g) => (
             <div key={g.titulo} className="flex gap-1 md:mb-4 md:flex-col md:gap-0.5">
-              <p className="hidden px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground md:block">{g.titulo}</p>
+              <p className={cn("hidden whitespace-nowrap px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground md:block", soloDesplegada)}>{g.titulo}</p>
               {g.secciones.filter((x) => !("soloAdmin" in x) || esAdmin).map(({ ruta, texto, icono: Icono }) => (
                 <NavLink
                   key={ruta}
                   to={ruta}
                   className={({ isActive }) =>
                     cn(
-                      "flex items-center gap-2.5 whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
+                      "relative flex items-center gap-2.5 whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
                       isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                     )
                   }
                 >
                   <Icono className="size-4 shrink-0" aria-hidden="true" />
-                  {texto}
+                  <span className={soloDesplegada}>{texto}</span>
                   {ruta === "/actualizacion" && act.pendientes > 0 && (
-                    <span className="ml-auto rounded-full bg-warning/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-warning" title="Cambios nuevos por instalar">
+                    <span className={cn(soloPlegada, "absolute left-6 top-1.5 size-2 rounded-full bg-warning")} aria-hidden="true" />
+                  )}
+                  {ruta === "/actualizacion" && act.pendientes > 0 && (
+                    <span className={cn("ml-auto rounded-full bg-warning/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-warning", soloDesplegada)} title="Cambios nuevos por instalar">
                       {act.pendientes}
                     </span>
                   )}

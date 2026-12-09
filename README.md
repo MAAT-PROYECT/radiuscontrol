@@ -31,7 +31,17 @@ para los formularios normales y para los avisos que traen comandos de varias lí
 líneas para el MikroTik se parten por los espacios, nunca a mitad de una IP o del secreto),
 anchas para Cambios masivos y la más ancha para la ficha del router, donde el secreto en uso
 se lee entero en una línea; en el teléfono ocupan el ancho de la pantalla y el secreto salta
-de línea dentro de su campo. En la barra superior hay un filtro
+de línea dentro de su campo.
+
+En el ordenador, el menú de la izquierda es una franja estrecha de iconos que deja todo el
+ancho al contenido. Al pasar el ratón por encima (o al entrar en él con el tabulador) se
+despliega con los nombres de las secciones, el estado de FreeRADIUS y del firewall y la
+versión, por encima de la pantalla y sin moverla; al quitar el ratón se vuelve a plegar.
+Plegado, el estado se ve con dos puntos de color y un punto amarillo sobre «Actualización»
+avisa de que hay cambios por instalar. En el teléfono el menú sigue siendo la fila de
+secciones de arriba.
+
+En la barra superior hay un filtro
 por router, que afecta a Inicio, Routers y Autenticaciones, y un botón para volver a pedir
 los datos.
 
@@ -161,7 +171,8 @@ y **Accesos**, **Mantenimiento** y **Migración** (solo administradores).
   la última actualización.
 - «Buscar actualizaciones» comprueba en el momento si hay cambios nuevos; «Actualizar
   ahora» los instala y muestra el avance paso a paso.
-- Cuando hay cambios por instalar, el menú lo avisa con su número junto a «Actualización».
+- Cuando hay cambios por instalar, el menú lo avisa con su número junto a «Actualización»
+  (con el menú plegado, con un punto amarillo sobre el icono).
 
 ### Seguridad
 
