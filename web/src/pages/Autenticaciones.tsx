@@ -1,11 +1,11 @@
 import { Pencil } from "lucide-react";
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
-import { Ayuda, Card, Copiable, EstadoVacio, Input, Paginacion, Punto, Select, Table, Td, ThOrden, useOrden } from "@/components/ui";
+import { Ayuda, Card, Copiable, EstadoVacio, Input, Paginacion, Punto, Select, Table, Td, Th, ThOrden, useOrden } from "@/components/ui";
 import { ModalOrigen, type BorradorOrigen } from "@/components/Origenes";
 import { BotonVaciar } from "@/components/Vaciar";
 import { api, type Autenticacion, type PaginaAutenticaciones } from "@/lib/api";
-import { cn, fecha, motivoLegible } from "@/lib/utils";
+import { cn, duracion, duracionSegundos, fecha, motivoLegible, motivoSalidaRouter } from "@/lib/utils";
 import { useApp } from "../contexto";
 import { AvisoDescartes } from "@/components/AvisoDescartes";
 import { useFiltro } from "../filtro";
@@ -29,6 +29,42 @@ function tituloGrupo(valor: string, agrupar: Agrupacion) {
   if (agrupar === "resultado") return nombreResultado[valor] ?? valor;
   if (valor) return valor;
   return agrupar === "router" ? "Router desconocido" : agrupar === "empresa" ? "Sin empresa" : "Sin usuario";
+}
+
+// Salida de la sesión que abrió un login aceptado, según el accounting del
+// router. Sin accounting enlazado no se sabe: raya. Los rechazos no tienen sesión.
+function salidaSesion(a: Autenticacion) {
+  if (a.resultado !== "aceptado") return null;
+  switch (a.sesion) {
+    case "cerrada":
+      return (
+        <>
+          <div className="text-muted-foreground">{a.salida ? fecha(a.salida) : "—"}</div>
+          {a.motivo_salida && <div className="font-sans text-xs text-muted-foreground">{motivoSalidaRouter(a.motivo_salida)}</div>}
+        </>
+      );
+    case "abierta":
+      return <Punto tono="success">Abierta</Punto>;
+    case "sin_cierre":
+      return (
+        <span className="font-sans text-muted-foreground" title="El router no avisó de la salida en 7 días">
+          Sin cierre
+        </span>
+      );
+    default:
+      return (
+        <span className="text-muted-foreground" title="El router no envió el accounting de esta sesión">
+          —
+        </span>
+      );
+  }
+}
+
+function tiempoSesion(a: Autenticacion, ahora: string | undefined) {
+  if (a.resultado !== "aceptado") return null;
+  if (a.sesion === "cerrada" && a.duracion !== undefined) return duracionSegundos(a.duracion);
+  if (a.sesion === "abierta" && a.sesion_entrada && ahora) return duracion(a.sesion_entrada, ahora);
+  return <span className="text-muted-foreground">—</span>;
 }
 
 export default function Autenticaciones() {
@@ -196,6 +232,8 @@ export default function Autenticaciones() {
               <ThOrden campo="fecha" orden={orden} onOrden={ordenar}>
                 Fecha
               </ThOrden>
+              <Th title="Cuándo terminó la sesión en el router, según el accounting que envía">Salida</Th>
+              <Th>Tiempo conectado</Th>
               <ThOrden campo="resultado" orden={orden} onOrden={ordenar}>
                 Resultado
               </ThOrden>
@@ -222,7 +260,7 @@ export default function Autenticaciones() {
           {lista?.length === 0 && (
             <tbody>
               <tr>
-                <Td colSpan={8} className="font-sans text-sm">
+                <Td colSpan={10} className="font-sans text-sm">
                   <EstadoVacio titulo="No hay autenticaciones que coincidan." />
                 </Td>
               </tr>
@@ -232,7 +270,7 @@ export default function Autenticaciones() {
             <tbody key={`${i}-${b.clave}`}>
               {b.titulo !== null && (
                 <tr className="hover:!bg-transparent">
-                  <Td colSpan={8} className="bg-muted/40 py-2 font-sans">
+                  <Td colSpan={10} className="bg-muted/40 py-2 font-sans">
                     <span className="text-sm font-semibold">{b.titulo}</span>
                     <span className="ml-2 font-mono text-xs text-muted-foreground">
                       {b.total} en total{b.total > b.filas.length ? `, ${b.filas.length} en esta página` : ""}
@@ -246,6 +284,8 @@ export default function Autenticaciones() {
               return (
                 <tr key={a.id} className={cn(rechazado && "shadow-[inset_2px_0_0_hsl(var(--destructive))]")}>
                   <Td className="whitespace-nowrap py-2 tabular-nums text-muted-foreground">{fecha(a.fecha)}</Td>
+                  <Td className="whitespace-nowrap py-2 tabular-nums">{salidaSesion(a)}</Td>
+                  <Td className="whitespace-nowrap py-2 tabular-nums">{tiempoSesion(a, datos?.ahora)}</Td>
                   <Td className="py-2">
                     {sondeo ? (
                       <Punto tono="muted" title="Petición con la contraseña vacía: el cliente SSH la envía al abrir la conexión, antes del login">Sondeo</Punto>

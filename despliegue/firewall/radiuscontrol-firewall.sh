@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Agente de firewall de RadiusControl. Corre en el servidor (no en un
-# contenedor) y mantiene en UFW una regla de 1812/udp por cada red de origen de
-# la configuración aplicada. Cuando una red deja de estar aplicada, su regla
-# se elimina.
+# contenedor) y mantiene en UFW una regla de 1812/udp (autenticación) y otra de
+# 1813/udp (accounting) por cada red de origen de la configuración aplicada.
+# Cuando una red deja de estar aplicada, sus reglas se eliminan.
 #
 # Mantiene también los accesos al propio servidor que el operador gestiona
 # desde el panel: quién llega a la web del panel (443/tcp) y al SSH.
 #
-# Solo toca las reglas que llevan sus comentarios: «radiuscontrol» en 1812/udp,
+# Solo toca las reglas que llevan sus comentarios: «radiuscontrol» en 1812 y 1813/udp,
 # «radiuscontrol-panel» en 443/tcp y «radiuscontrol-ssh» en el puerto de SSH.
 # No activa ni desactiva UFW y no modifica ninguna otra regla: las que el
 # operador cargó a mano solo se leen, para informar de ellas al panel.
@@ -15,7 +15,8 @@ set -u
 export LC_ALL=C
 
 VOLUMEN="${RC_VOLUMEN:-/var/lib/docker/volumes/radiuscontrol_compilado/_data}"
-PUERTO=1812
+# Autenticación y accounting: cada red de router tiene paso a los dos.
+PUERTOS="1812 1813"
 MARCA="radiuscontrol"
 INTERVALO=3
 REVISION=60
@@ -50,10 +51,24 @@ deseadas() {
     grep -v '^#' "$f" | grep -E "$VALIDA" | normalizar | sort -u
 }
 
-actuales() {
+actuales_de() { # <puerto>
     ufw show added 2>/dev/null \
-        | sed -n "s/^ufw allow from \([^ ]*\) to any port $PUERTO proto udp comment '$MARCA'\$/\1/p" \
+        | sed -n "s/^ufw allow from \([^ ]*\) to any port $1 proto udp comment '$MARCA'\$/\1/p" \
         | sort -u
+}
+
+# Redes con paso a TODOS los puertos: una red a la que le falta uno no está al día.
+actuales() {
+    local p lista="" primera=1
+    for p in $PUERTOS; do
+        if [ "$primera" = 1 ]; then
+            lista="$(actuales_de "$p")"
+            primera=0
+        else
+            lista="$(comm -12 <(printf '%s\n' "$lista") <(actuales_de "$p"))"
+        fi
+    done
+    printf '%s\n' "$lista" | grep -v '^$'
 }
 
 # ------------------------------------------------------------ accesos al servidor
@@ -262,25 +277,28 @@ sincronizar() {
         informar "sin-configuracion" "" "$(actuales)"
         return
     fi
-    tengo="$(actuales)"
-    while IFS= read -r red; do
-        [ -n "$red" ] || continue
-        if ufw allow from "$red" to any port "$PUERTO" proto udp comment "$MARCA" >/dev/null 2>&1; then
-            registrar "permitida $red"
-        else
-            registrar "ERROR al permitir $red"
-            estado="error"
-        fi
-    done < <(comm -23 <(printf '%s\n' "$quiero") <(printf '%s\n' "$tengo"))
-    while IFS= read -r red; do
-        [ -n "$red" ] || continue
-        if ufw delete allow from "$red" to any port "$PUERTO" proto udp >/dev/null 2>&1; then
-            registrar "retirada $red"
-        else
-            registrar "ERROR al retirar $red"
-            estado="error"
-        fi
-    done < <(comm -13 <(printf '%s\n' "$quiero") <(printf '%s\n' "$tengo"))
+    local puerto
+    for puerto in $PUERTOS; do
+        tengo="$(actuales_de "$puerto")"
+        while IFS= read -r red; do
+            [ -n "$red" ] || continue
+            if ufw allow from "$red" to any port "$puerto" proto udp comment "$MARCA" >/dev/null 2>&1; then
+                registrar "permitida $red en $puerto/udp"
+            else
+                registrar "ERROR al permitir $red en $puerto/udp"
+                estado="error"
+            fi
+        done < <(comm -23 <(printf '%s\n' "$quiero") <(printf '%s\n' "$tengo"))
+        while IFS= read -r red; do
+            [ -n "$red" ] || continue
+            if ufw delete allow from "$red" to any port "$puerto" proto udp >/dev/null 2>&1; then
+                registrar "retirada $red de $puerto/udp"
+            else
+                registrar "ERROR al retirar $red de $puerto/udp"
+                estado="error"
+            fi
+        done < <(comm -13 <(printf '%s\n' "$quiero") <(printf '%s\n' "$tengo"))
+    done
     # Se informa de lo que UFW tiene de verdad, no de lo que se pidió.
     tengo="$(actuales)"
     [ "$tengo" = "$quiero" ] || estado="error"

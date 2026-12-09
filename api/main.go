@@ -158,6 +158,7 @@ func main() {
 
 	go app.bucleRegistro(ctx)
 	go app.bucleDescartes(ctx)
+	go app.bucleContabilidad(ctx)
 	go app.bucleSesiones(ctx)
 	go app.bucleLimpieza(ctx)
 	// Al arrancar se aplica lo que haya pendiente. Tras una actualización, el

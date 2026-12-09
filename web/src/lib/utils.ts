@@ -31,6 +31,32 @@ export function duracion(desde: string, hasta: string) {
   return `${Math.floor(h / 24)} d ${h % 24} h`;
 }
 
+// Duración a partir de segundos, con el mismo formato que duracion().
+export function duracionSegundos(s: number) {
+  return duracion(new Date(0).toISOString(), new Date(s * 1000).toISOString());
+}
+
+// Por qué terminó una sesión en un router (Acct-Terminate-Cause del MikroTik,
+// o lo que anota el panel). Lo que no está en la lista se enseña tal cual.
+const motivosSalidaRouter: Record<string, string> = {
+  "User-Request": "Cerró la sesión",
+  "Lost-Carrier": "Conexión perdida",
+  "Lost-Service": "Conexión perdida",
+  "Idle-Timeout": "Por inactividad",
+  "Session-Timeout": "Tiempo máximo alcanzado",
+  "Admin-Reset": "La cerró un administrador",
+  "Admin-Reboot": "Router reiniciado",
+  "NAS-Reboot": "Router reiniciado",
+  "NAS-Request": "La cerró el router",
+  "NAS-Error": "Error del router",
+  router_reiniciado: "Router reiniciado",
+};
+
+export function motivoSalidaRouter(m: string | undefined) {
+  if (!m) return "";
+  return motivosSalidaRouter[m] ?? m;
+}
+
 export function huellaCorta(sha: string | undefined) {
   return sha ? sha.slice(0, 12) : "—";
 }

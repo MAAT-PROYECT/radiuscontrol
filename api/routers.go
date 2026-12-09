@@ -108,7 +108,7 @@ func validarSecreto(s string) error {
 
 func (a *App) scriptRouter(secreto string) string {
 	s := strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`).Replace(secreto)
-	return fmt.Sprintf("/radius add service=login address=%s secret=\"%s\" comment=\"RadiusControl\"\n/user aaa set use-radius=yes\n",
+	return fmt.Sprintf("/radius add service=login address=%s secret=\"%s\" comment=\"RadiusControl\"\n/user aaa set use-radius=yes accounting=yes\n",
 		a.cfg.ServidorRadius, s)
 }
 

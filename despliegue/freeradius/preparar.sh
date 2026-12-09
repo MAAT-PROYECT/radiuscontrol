@@ -26,6 +26,17 @@ sed -i '0,/^[[:space:]]*Post-Auth-Type REJECT {/s//\tPost-Auth-Type REJECT {\n\t
 # ya trae su identificador y su grupo general.
 sed -i '0,/^\tfiles$/s//\tfiles\n\trc_accesos/' "$SITIO"
 
+# Accounting: el registro propio ocupa el lugar de «detail» (primera sentencia
+# de la sección), que escribiría un archivo por router y día sin límite.
+awk '
+/^accounting \{$/ { dentro = 1 }
+dentro && /^\}$/ { dentro = 0 }
+dentro && /^\tdetail$/ { print "\trc_registrar_acct"; next }
+dentro && /^\tunix$/ { next }
+{ print }' "$SITIO" > "$SITIO.rc"
+cat "$SITIO.rc" > "$SITIO"
+rm -f "$SITIO.rc"
+
 # MS-CHAP: la rama de rechazo distingue el sondeo con la contraseña vacía. El
 # módulo mschap pone «Auth-Type = mschap», que atiende la línea suelta «mschap»
 # de authenticate; «Auth-Type MS-CHAP» es el nombre antiguo. Se cambian los dos.
@@ -52,6 +63,11 @@ if [ "$(grep -c 'rc_sondeo_mschap' "$SITIO")" != 2 ]; then
     exit 1
 fi
 
+if [ "$(grep -c 'rc_registrar_acct' "$SITIO")" != 1 ] || awk '/^accounting \{$/,/^\}$/' "$SITIO" | grep -q "$(printf '^\tdetail$')"; then
+    echo "preparar: no se pudo poner el registro de accounting en lugar de detail en $SITIO" >&2
+    exit 1
+fi
+
 if [ "$(grep -c 'rc_registrar_aceptado' "$SITIO")" != 1 ] || [ "$(grep -c 'rc_registrar_rechazado' "$SITIO")" != 1 ] ||
     [ "$(grep -c 'rc_accesos' "$SITIO")" != 1 ]; then
     echo "preparar: no se pudo insertar el registro o los accesos por router en $SITIO" >&2
@@ -64,4 +80,4 @@ if ! freeradius -C -l stdout > /tmp/preparar.log 2>&1; then
     exit 1
 fi
 rm -rf "$ORIGEN" /tmp/preparar.log
-echo "preparar: registro de autenticaciones y accesos por router instalados"
+echo "preparar: registro de autenticaciones y de accounting y accesos por router instalados"

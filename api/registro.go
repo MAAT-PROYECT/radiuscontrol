@@ -35,6 +35,13 @@ type Autenticacion struct {
 	Metodo        string    `json:"metodo"`
 	Grupo         string    `json:"grupo"`
 	Motivo        string    `json:"motivo"`
+	// Sesión que abrió este login, según el accounting del router (ver
+	// contabilidad.go): "" si no hay, "abierta", "cerrada" o "sin_cierre".
+	Sesion        string     `json:"sesion"`
+	SesionEntrada *time.Time `json:"sesion_entrada,omitempty"`
+	Salida        *time.Time `json:"salida,omitempty"`
+	Duracion      *int64     `json:"duracion,omitempty"`
+	MotivoSalida  string     `json:"motivo_salida,omitempty"`
 }
 
 // Las líneas antiguas tienen 11 campos; desde el sondeo SSH, 12.
@@ -317,7 +324,11 @@ func (a *App) listarAutenticaciones(w http.ResponseWriter, r *http.Request, _ *O
 
 	filas, err := a.db.Query(ctx, `SELECT id, fecha, resultado, usuario, ip_origen, router_id,
 		router_nombre, empresa_nombre, nas_identifier, nas_ip, origen, metodo, grupo, motivo,
-		COALESCE(nombre_origen(origen), '')
+		COALESCE(nombre_origen(origen), ''),
+		(SELECT s.entrada FROM sesiones_router s WHERE s.autenticacion_id = autenticaciones.id),
+		(SELECT s.salida FROM sesiones_router s WHERE s.autenticacion_id = autenticaciones.id),
+		(SELECT s.duracion::bigint FROM sesiones_router s WHERE s.autenticacion_id = autenticaciones.id),
+		COALESCE((SELECT s.motivo FROM sesiones_router s WHERE s.autenticacion_id = autenticaciones.id), '')
 		FROM autenticaciones WHERE `+filtro+` ORDER BY `+prefijo+ordenSQL+` `+sentido+`, id DESC LIMIT $4 OFFSET $5`,
 		resultado, buscar, router, tamano, (pagina-1)*tamano)
 	if err != nil {
@@ -328,8 +339,18 @@ func (a *App) listarAutenticaciones(w http.ResponseWriter, r *http.Request, _ *O
 	for filas.Next() {
 		var x Autenticacion
 		if err := filas.Scan(&x.ID, &x.Fecha, &x.Resultado, &x.Usuario, &x.IPOrigen, &x.RouterID,
-			&x.Router, &x.Empresa, &x.NASIdentifier, &x.NASIP, &x.Origen, &x.Metodo, &x.Grupo, &x.Motivo, &x.OrigenNombre); err != nil {
+			&x.Router, &x.Empresa, &x.NASIdentifier, &x.NASIP, &x.Origen, &x.Metodo, &x.Grupo, &x.Motivo, &x.OrigenNombre,
+			&x.SesionEntrada, &x.Salida, &x.Duracion, &x.MotivoSalida); err != nil {
 			return err
+		}
+		switch {
+		case x.SesionEntrada == nil:
+		case x.Salida != nil:
+			x.Sesion = "cerrada"
+		case x.MotivoSalida == "sin_cierre":
+			x.Sesion = "sin_cierre"
+		default:
+			x.Sesion = "abierta"
 		}
 		lista = append(lista, &x)
 	}
@@ -338,7 +359,7 @@ func (a *App) listarAutenticaciones(w http.ResponseWriter, r *http.Request, _ *O
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"autenticaciones": lista, "total": total, "pagina": pagina, "paginas": paginas, "tamano": tamano,
-		"grupos": grupos,
+		"grupos": grupos, "ahora": time.Now().UTC(),
 	})
 	return nil
 }

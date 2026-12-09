@@ -175,6 +175,9 @@ if [ -n "${RESTAURAR:-}" ]; then
     # Las sesiones del otro servidor no valen aquí, y las posiciones de lectura
     # se refieren a archivos de registro de allí.
     sql -c "DELETE FROM sesiones; DELETE FROM registro_posicion; DELETE FROM descartes_posicion;" >/dev/null
+    # Un archivo de una versión anterior al accounting no trae esta tabla (la
+    # crea la API al arrancar): que falte no es un error.
+    sql -c "DELETE FROM contabilidad_posicion;" >/dev/null 2>&1 || true
     # Por la entrada y no con -c: psql solo sustituye :'variables' así.
     sql -v origen="$(jq -r .origen "$TRABAJO/manifiesto.json")" \
         -v detalle="$(jq -c '{origen, fecha, version, routers, usuarios, operadores}' "$TRABAJO/manifiesto.json")" \
@@ -209,8 +212,8 @@ docker builder prune -af >/dev/null 2>&1 || true
 echo "== 6. Firewall"
 # El instalador no decide la seguridad del servidor: esas reglas las carga el
 # operador. Solo hace lo imprescindible para que RadiusControl funcione:
-#   - UFW instalado y activo, porque el puerto RADIUS (1812/udp) se abre y se
-#     cierra solo, únicamente para las redes de los routers dados de alta;
+#   - UFW instalado y activo, porque los puertos RADIUS (1812 y 1813/udp) se abren y se
+#     cierran solos, únicamente para las redes de los routers dados de alta;
 #   - el SSH abierto para la conexión desde la que se está instalando, para que
 #     activar UFW no deje fuera a quien instala.
 # El panel (443) se abre solo si se indica RED_GESTION.
@@ -244,7 +247,7 @@ fi
 if [ -n "${RED_GESTION:-}" ]; then
     ufw allow from "$RED_GESTION" to any port 443 proto tcp comment 'Panel RadiusControl'
 fi
-# Agente que abre 1812/udp solo a las redes de los routers aplicados.
+# Agente que abre 1812 y 1813/udp solo a las redes de los routers aplicados.
 install -m 0755 "$DIR/firewall/radiuscontrol-firewall.sh" /usr/local/sbin/radiuscontrol-firewall.sh
 install -m 0644 "$DIR/firewall/radiuscontrol-firewall.service" /etc/systemd/system/radiuscontrol-firewall.service
 systemctl daemon-reload
@@ -252,7 +255,7 @@ systemctl enable radiuscontrol-firewall.service >/dev/null 2>&1
 systemctl restart radiuscontrol-firewall.service
 sleep 4
 systemctl is-active radiuscontrol-firewall.service
-ufw status | grep -E '1812|Status' || true
+ufw status | grep -E '181[23]|Status' || true
 PANEL_ABIERTO=0
 ufw show added 2>/dev/null | grep -q -E 'port 443 |^ufw allow 443' && PANEL_ABIERTO=1
 
@@ -305,7 +308,7 @@ fi
 if [ "$FW_NUEVO" -eq 1 ]; then
     echo
     echo "UFW quedó activo: todo lo que no tenga regla se rechaza. Carga las reglas"
-    echo "que necesite tu servidor. Las de 1812/udp las gestiona RadiusControl: no"
+    echo "que necesite tu servidor. Las de 1812 y 1813/udp las gestiona RadiusControl: no"
     echo "las añadas ni las borres a mano."
 fi
 echo

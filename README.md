@@ -130,6 +130,15 @@ En todas las tablas:
   dirección desde la que entró, método y grupo o motivo del rechazo.
 - Buscador, filtro rápido por resultado (todos, aceptados, rechazados) y paginación. Los
   rechazos van marcados en rojo con su motivo.
+- **Salida y tiempo conectado** de cada login aceptado, a partir del accounting RADIUS
+  (1813/udp) que envía el router: un aviso al abrirse la sesión de WinBox, SSH o WebFig y
+  otro al cerrarse, con la duración y el motivo (cerró la sesión, conexión perdida, por
+  inactividad...). Mientras sigue abierta, la salida dice «Abierta» y el tiempo va
+  contando. Si el router se reinicia con sesiones abiertas, se cierran como «Router
+  reiniciado»; si en 7 días no llega el aviso de salida, quedan como «Sin cierre». Una
+  raya significa que el router no envió accounting de esa sesión. RADIUS no da un
+  identificador común al login y a su sesión: se emparejan por router, usuario, origen y
+  hora. Las sesiones se conservan lo mismo que las autenticaciones.
 - Las direcciones se copian con un clic.
 - **Agrupar** por router, por empresa, por usuario o por resultado. El encabezado de cada
   bloque dice cuántos registros tiene en total y, si el bloque sigue en la página
@@ -248,7 +257,8 @@ regenerar secretos ni credenciales.
 
 El instalador no impone la seguridad del servidor. Solo hace lo imprescindible:
 
-- Instala y activa UFW, porque el puerto RADIUS (1812/udp) se abre y se cierra solo,
+- Instala y activa UFW, porque los puertos RADIUS (1812/udp para los logins y 1813/udp
+  para el accounting) se abren y se cierran solos,
   únicamente para las redes de los routers que des de alta en el panel.
 - Antes de activarlo, abre el SSH solo para la conexión desde la que estás instalando,
   para no dejarte fuera.
@@ -313,8 +323,12 @@ bloqueo por cuenta le sigue afectando igual.
 
    ```
    /radius add service=login address=<IP del servidor> secret="<secreto>" comment="RadiusControl"
-   /user aaa set use-radius=yes
+   /user aaa set use-radius=yes accounting=yes
    ```
+
+   `accounting=yes` hace que el router avise de cuándo termina cada sesión (en RouterOS
+   viene activado de serie); sin él, Autenticaciones no puede enseñar la salida ni el
+   tiempo conectado.
 
 3. Crea el usuario en Usuarios MikroTik. El grupo que le des (`full`, `write`, `read` u
    otro) debe existir en el router.
@@ -363,7 +377,7 @@ protección: úsalo solo como último recurso.
 
 | Pieza | Qué hace | Dónde corre |
 |---|---|---|
-| FreeRADIUS 3.2.x | Autentica los logins de los routers (1812/udp) | Contenedor, red del servidor |
+| FreeRADIUS 3.2.x | Autentica los logins de los routers (1812/udp) y recibe su accounting (1813/udp) | Contenedor, red del servidor |
 | API | Guarda los datos y genera la configuración | Contenedor, solo accesible en local |
 | PostgreSQL 16 | Base de datos | Contenedor, sin puerto publicado |
 | Web | Panel (443) con certificado interno | Contenedor, red del servidor |
@@ -414,7 +428,7 @@ historial de autenticaciones.
    Pide la frase, restaura la base y arranca. No hay contraseña inicial: se entra con los
    mismos usuarios del servidor anterior.
 4. **Abre el panel y el 1812** como en cualquier instalación (ver «Firewall»). Las redes de
-   los routers ya están dadas de alta, así que el agente abre el 1812 solo.
+   los routers ya están dadas de alta, así que el agente abre el 1812 y el 1813 solo.
 5. **En cada router**, cambia la dirección del servidor RADIUS a la del servidor nuevo. El
    secreto es el mismo. Hasta que lo cambies, el router sigue usando el servidor anterior,
    así que puedes hacerlo de uno en uno.

@@ -336,6 +336,81 @@ comprobar "Registro: una agrupación que no está en la lista se ignora, 200" \
 api GET "/api/auditoria?orden=operador&dir=asc&tamano=50"
 comprobar "Actividad: ordenar por operador devuelve los operadores en orden, 200" \
     "$(codigo_es 200 && printf '%s' "$CUERPO" | jq -e '[.eventos[].operador | ascii_downcase] as $o | $o == ($o | sort)' >/dev/null; echo $?)"
+
+# ---------------------------------------------------------------- accounting: salida y tiempo conectado
+# El router avisa por 1813/udp al abrirse (Start) y al cerrarse (Stop) cada
+# sesión; Autenticaciones enseña la salida y el tiempo en el login que la abrió.
+contab() { # <atributos>
+    printf '%s\n' "$1" | docker exec -i "$RADIUS" radclient -x -r 1 -t 3 -S /tmp/secreto 127.0.0.1 acct 2>&1
+}
+sql_acct() { docker compose exec -T postgres psql -U radiuscontrol -d radiuscontrol -At -c "$1"; }
+esperar_sql() { # <consulta> <valor esperado>
+    for _ in $(seq 1 15); do
+        [ "$(sql_acct "$1")" = "$2" ] && return 0
+        sleep 1
+    done
+    return 1
+}
+ORIGEN_ACCT="198.51.100.40"
+SES_ACCT="rc-prueba-$$"
+ACCT_BASE="User-Name = \"$USUARIO_PRUEBA\", Calling-Station-Id = \"$ORIGEN_ACCT\""
+# Espera a que el login aceptado desde ORIGEN_ACCT tenga su sesión en el estado pedido.
+sesion_acct() { # <abierta | cerrada>
+    for _ in $(seq 1 15); do
+        api GET "/api/autenticaciones?buscar=$USUARIO_PRUEBA&resultado=aceptado&tamano=100"
+        FILA="$(printf '%s' "$CUERPO" | jq -c --arg o "$ORIGEN_ACCT" '[.autenticaciones[] | select(.origen == $o)][0]')"
+        [ "$(printf '%s' "$FILA" | jq -r .sesion)" = "$1" ] && return 0
+        sleep 1
+    done
+    return 1
+}
+
+comprobar "Firewall: al aplicar, se abre también 1813/udp (accounting) para la red del router" \
+    "$(ufw show added | grep -q -x "ufw allow from 127.0.0.1 to any port 1813 proto udp comment 'radiuscontrol'"; echo $?)" \
+    "$(ufw show added | grep "'radiuscontrol'")"
+
+S="$(radius 127.0.0.1 /tmp/secreto "$PAP_OK, Calling-Station-Id = \"$ORIGEN_ACCT\"")"
+comprobar "Accounting: login aceptado antes de abrir la sesión" "$(printf '%s' "$S" | grep -q 'Received Access-Accept'; echo $?)"
+S="$(contab "Acct-Status-Type = Start, Acct-Session-Id = \"$SES_ACCT\", $ACCT_BASE")"
+comprobar "Accounting: FreeRADIUS responde al aviso de inicio (Start)" \
+    "$(printf '%s' "$S" | grep -q 'Received Accounting-Response'; echo $?)" "$(printf '%s' "$S" | tail -2)"
+sesion_acct abierta
+comprobar "Accounting: el login queda con su sesión abierta" "$?" "$FILA"
+
+S="$(contab "Acct-Status-Type = Stop, Acct-Session-Id = \"$SES_ACCT\", $ACCT_BASE, Acct-Session-Time = 125, Acct-Terminate-Cause = User-Request")"
+comprobar "Accounting: FreeRADIUS responde al aviso de cierre (Stop)" \
+    "$(printf '%s' "$S" | grep -q 'Received Accounting-Response'; echo $?)" "$(printf '%s' "$S" | tail -2)"
+sesion_acct cerrada
+R=$?
+comprobar "Accounting: tras el Stop, el login tiene su salida, 125 s conectado y el motivo" \
+    "$([ "$R" -eq 0 ] && printf '%s' "$FILA" | jq -e '.duracion == 125 and .motivo_salida == "User-Request" and (.salida | length) > 0' >/dev/null; echo $?)" \
+    "$FILA"
+
+contab "Acct-Status-Type = Stop, Acct-Session-Id = \"$SES_ACCT\", $ACCT_BASE, Acct-Session-Time = 999, Acct-Terminate-Cause = Lost-Carrier" >/dev/null
+sleep 4
+comprobar "Accounting: un Stop repetido no cambia una sesión ya cerrada" \
+    "$([ "$(sql_acct "SELECT duracion || ' ' || motivo FROM sesiones_router WHERE sesion_id = '$SES_ACCT'")" = "125 User-Request" ]; echo $?)"
+
+contab "Acct-Status-Type = Start, Acct-Session-Id = \"$SES_ACCT-2\", $ACCT_BASE" >/dev/null
+esperar_sql "SELECT count(*) FROM sesiones_router WHERE sesion_id = '$SES_ACCT-2' AND salida IS NULL" 1
+S="$(contab "Acct-Status-Type = Accounting-On, NAS-IP-Address = 127.0.0.1")"
+esperar_sql "SELECT motivo FROM sesiones_router WHERE sesion_id = '$SES_ACCT-2' AND salida IS NOT NULL" router_reiniciado
+comprobar "Accounting: si el router se reinicia (Accounting-On), sus sesiones abiertas se cierran como «router reiniciado»" \
+    "$?" "$(printf '%s' "$S" | tail -1)"
+
+contab "Acct-Status-Type = Stop, Acct-Session-Id = \"$SES_ACCT-3\", $ACCT_BASE, Acct-Session-Time = 60, Acct-Terminate-Cause = Idle-Timeout" >/dev/null
+esperar_sql "SELECT extract(epoch FROM salida - entrada)::int || ' ' || duracion || ' ' || motivo FROM sesiones_router WHERE sesion_id = '$SES_ACCT-3'" "60 60 Idle-Timeout"
+comprobar "Accounting: un Stop sin su Start da de alta la sesión ya cerrada, con la entrada deducida" "$?"
+
+S="$(printf '%s\n' "Acct-Status-Type = Start, Acct-Session-Id = \"$SES_ACCT-4\", $ACCT_BASE" \
+    | docker exec -i "$RADIUS" radclient -x -r 1 -t 3 -S /tmp/secreto-malo 127.0.0.1 acct 2>&1)"
+sleep 3
+comprobar "Accounting: con el secreto incorrecto no se responde ni se anota nada" \
+    "$(printf '%s' "$S" | grep -q 'Received Accounting-Response'; [ $? -ne 0 ] && [ "$(sql_acct "SELECT count(*) FROM sesiones_router WHERE sesion_id = '$SES_ACCT-4'")" = 0 ]; echo $?)"
+
+comprobar "Accounting: FreeRADIUS no escribe archivos detail (crecerían sin límite)" \
+    "$([ "$(docker exec "$RADIUS" sh -c 'find /var/log/freeradius/radacct -type f 2>/dev/null | wc -l')" = 0 ]; echo $?)"
+
 # ---------------------------------------------------------------- peticiones descartadas
 # Un router del panel con el secreto equivocado: FreeRADIUS descarta sin
 # responder y el panel lo enseña como aviso, con su router y su motivo.
@@ -1500,7 +1575,7 @@ aplicar
 comprobar "Limpieza: datos de prueba borrados y configuración aplicada" "$?"
 docker exec "$RADIUS" rm -f /tmp/secreto /tmp/secreto-malo /tmp/secreto-raro /tmp/secreto-b
 api DELETE /api/sesion
-docker compose exec -T postgres psql -q -U radiuscontrol -d radiuscontrol -c     "DELETE FROM descartes WHERE ip LIKE '127.%'; DELETE FROM accesos_servidor WHERE red IN ($REDES_ACC_SQL); DELETE FROM auditoria WHERE accion LIKE 'servidor.acceso%' AND (objeto LIKE '% $RED_ACC_A' OR objeto LIKE '% $RED_ACC_B' OR objeto LIKE '% $RED_ACC_SSH'); DELETE FROM autenticaciones WHERE router_nombre LIKE '$ROUTER_PRUEBA%' OR usuario LIKE '$USUARIO_PRUEBA%' OR usuario IN ('no-existe', 'DEFAULT', '$MARCA_ANTIGUA', '$MARCA_RECIENTE'); DELETE FROM purgas WHERE operador = '$ADMIN_PRUEBA'; DELETE FROM operadores WHERE usuario = '$ADMIN_PRUEBA'; DELETE FROM historial_sesiones WHERE operador LIKE '%-automatica' OR operador IN ('$ADMIN_PRUEBA', '$OPERADOR_PRUEBA'); DELETE FROM intentos_ip WHERE ip IN ('$IP_PRUEBA', '$IP_ATACANTE', '$IP_PUBLICA') OR ip LIKE '192.0.2.2%'; DELETE FROM auditoria WHERE ip LIKE '192.0.2.2%' OR operador IN ('operador-bloqueo-automatica', 'operador-sesiones-automatica') OR objeto IN ('operador-bloqueo-automatica', 'operador-sesiones-automatica', 'todas las demás'); DELETE FROM auditoria WHERE operador IN ('$OPERADOR_PRUEBA', '$ADMIN_PRUEBA', 'prueba-direccion-fingida', 'usuario-que-no-existe', '$MARCA_ANTIGUA', '$MARCA_RECIENTE') OR ip IN ('$IP_PRUEBA', '$IP_ATACANTE') OR objeto IN ('$IP_ATACANTE', '$IP_PRUEBA') OR objeto = '$ADMIN_PRUEBA' OR objeto IN ('$OPERADOR_PRUEBA', 'Empresa de prueba') OR objeto LIKE '$ROUTER_PRUEBA%' OR objeto LIKE '$USUARIO_PRUEBA%' OR (accion = 'accesos.cambio_masivo' AND operador = '$ADMIN_PRUEBA'); DELETE FROM empresas e WHERE e.nombre IN ('Empresa de prueba', '$EMPRESA_ACCESOS') AND NOT EXISTS (SELECT 1 FROM routers r WHERE r.empresa_id = e.id)" >/dev/null 2>&1
+docker compose exec -T postgres psql -q -U radiuscontrol -d radiuscontrol -c     "DELETE FROM descartes WHERE ip LIKE '127.%'; DELETE FROM sesiones_router WHERE usuario LIKE '$USUARIO_PRUEBA%' OR router_nombre LIKE '$ROUTER_PRUEBA%' OR sesion_id LIKE 'rc-prueba-%'; DELETE FROM accesos_servidor WHERE red IN ($REDES_ACC_SQL); DELETE FROM auditoria WHERE accion LIKE 'servidor.acceso%' AND (objeto LIKE '% $RED_ACC_A' OR objeto LIKE '% $RED_ACC_B' OR objeto LIKE '% $RED_ACC_SSH'); DELETE FROM autenticaciones WHERE router_nombre LIKE '$ROUTER_PRUEBA%' OR usuario LIKE '$USUARIO_PRUEBA%' OR usuario IN ('no-existe', 'DEFAULT', '$MARCA_ANTIGUA', '$MARCA_RECIENTE'); DELETE FROM purgas WHERE operador = '$ADMIN_PRUEBA'; DELETE FROM operadores WHERE usuario = '$ADMIN_PRUEBA'; DELETE FROM historial_sesiones WHERE operador LIKE '%-automatica' OR operador IN ('$ADMIN_PRUEBA', '$OPERADOR_PRUEBA'); DELETE FROM intentos_ip WHERE ip IN ('$IP_PRUEBA', '$IP_ATACANTE', '$IP_PUBLICA') OR ip LIKE '192.0.2.2%'; DELETE FROM auditoria WHERE ip LIKE '192.0.2.2%' OR operador IN ('operador-bloqueo-automatica', 'operador-sesiones-automatica') OR objeto IN ('operador-bloqueo-automatica', 'operador-sesiones-automatica', 'todas las demás'); DELETE FROM auditoria WHERE operador IN ('$OPERADOR_PRUEBA', '$ADMIN_PRUEBA', 'prueba-direccion-fingida', 'usuario-que-no-existe', '$MARCA_ANTIGUA', '$MARCA_RECIENTE') OR ip IN ('$IP_PRUEBA', '$IP_ATACANTE') OR objeto IN ('$IP_ATACANTE', '$IP_PRUEBA') OR objeto = '$ADMIN_PRUEBA' OR objeto IN ('$OPERADOR_PRUEBA', 'Empresa de prueba') OR objeto LIKE '$ROUTER_PRUEBA%' OR objeto LIKE '$USUARIO_PRUEBA%' OR (accion = 'accesos.cambio_masivo' AND operador = '$ADMIN_PRUEBA'); DELETE FROM empresas e WHERE e.nombre IN ('Empresa de prueba', '$EMPRESA_ACCESOS') AND NOT EXISTS (SELECT 1 FROM routers r WHERE r.empresa_id = e.id)" >/dev/null 2>&1
 
 anotar ""
 anotar "Evidencia: $EVIDENCIA"

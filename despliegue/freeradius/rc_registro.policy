@@ -59,6 +59,15 @@ rc_registrar_rechazado {
 	ok
 }
 
+# Accounting: se anota el aviso y se responde siempre, aunque el registro no
+# se pueda escribir. Sin respuesta, el router reenvía el aviso una y otra vez.
+rc_registrar_acct {
+	rc_registro_acct {
+		fail = 1
+	}
+	ok
+}
+
 #  Marca como «sondeo» una respuesta MS-CHAP calculada con la contraseña vacía.
 #  Solo se llama cuando la comprobación normal ya falló, y quien la llama
 #  rechaza la petición después: no cambia quién entra, solo cómo se registra.

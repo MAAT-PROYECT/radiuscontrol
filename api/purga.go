@@ -143,8 +143,13 @@ func (a *App) borrarAntiguos(ctx context.Context, diasAutenticaciones, diasActiv
 		return err
 	}
 	p.Autenticaciones += ct.RowsAffected()
-	// Las peticiones descartadas se conservan lo mismo que las autenticaciones.
+	// Las peticiones descartadas y las sesiones en los routers se conservan lo
+	// mismo que las autenticaciones.
 	if _, err := a.db.Exec(ctx, `DELETE FROM descartes WHERE fecha < now() - make_interval(days => $1)`,
+		diasAutenticaciones); err != nil {
+		return err
+	}
+	if _, err := a.db.Exec(ctx, `DELETE FROM sesiones_router WHERE entrada < now() - make_interval(days => $1)`,
 		diasAutenticaciones); err != nil {
 		return err
 	}
@@ -270,6 +275,9 @@ func (a *App) vaciarRegistros(w http.ResponseWriter, r *http.Request, op *Operad
 		}
 		p.Autenticaciones = ct.RowsAffected()
 		if _, err := a.db.Exec(ctx, `DELETE FROM descartes WHERE fecha < now() - make_interval(days => $1)`, in.Dias); err != nil {
+			return err
+		}
+		if _, err := a.db.Exec(ctx, `DELETE FROM sesiones_router WHERE entrada < now() - make_interval(days => $1)`, in.Dias); err != nil {
 			return err
 		}
 	}

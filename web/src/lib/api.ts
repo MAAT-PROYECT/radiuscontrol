@@ -255,6 +255,8 @@ export interface AccesosServidor {
 
 export interface PaginaAutenticaciones {
   autenticaciones: Autenticacion[];
+  // Hora del servidor, para el tiempo de las sesiones que siguen abiertas.
+  ahora?: string;
   // Con «agrupar»: cuántas autenticaciones tiene cada grupo en total.
   grupos?: { valor: string; total: number }[];
   total: number;
@@ -314,6 +316,13 @@ export interface Autenticacion {
   metodo: string;
   grupo: string;
   motivo: string;
+  // Sesión que abrió el login, según el accounting del router: "" si no se
+  // sabe (el router no lo envió, o no es un login aceptado).
+  sesion: "" | "abierta" | "cerrada" | "sin_cierre";
+  sesion_entrada?: string;
+  salida?: string;
+  duracion?: number; // segundos, en las cerradas
+  motivo_salida?: string;
 }
 
 export interface Version {
