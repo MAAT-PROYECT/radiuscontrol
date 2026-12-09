@@ -348,7 +348,7 @@ function Sesiones() {
         <tbody>
           {lista?.map((s) => (
             <tr key={s.id}>
-              <Td className="font-medium">{s.operador}</Td>
+              <Td className="whitespace-nowrap font-medium">{s.operador}</Td>
               <Td className="text-xs">
                 <Copiable texto={s.ip} />
               </Td>
@@ -464,7 +464,7 @@ function HistorialSesiones() {
           )}
           {datos?.sesiones.map((s) => (
             <tr key={s.id}>
-              <Td className="font-medium">{s.operador}</Td>
+              <Td className="whitespace-nowrap font-medium">{s.operador}</Td>
               <Td className="text-xs">
                 <Copiable texto={s.ip} />
               </Td>
@@ -691,7 +691,7 @@ function Actividad() {
           {datos?.eventos.map((e) => (
             <tr key={e.id}>
               <Td className="whitespace-nowrap text-muted-foreground" valor={e.fecha ?? ""}>{fecha(e.fecha)}</Td>
-              <Td className="font-medium">{e.operador}</Td>
+              <Td className="whitespace-nowrap font-medium">{e.operador}</Td>
               <Td>
                 {e.accion === "sesion.fallida" || e.accion === "config.rechazada" || e.accion === "ip.bloqueada" ? (
                   <span className="text-destructive">{nombreAccion[e.accion]}</span>
