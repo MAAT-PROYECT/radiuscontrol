@@ -56,11 +56,15 @@ function useResumenEstado(): { tono: "ok" | "aviso" | "fallo" | "nada"; texto: s
 }
 
 // Barra lateral en escritorio: franja de iconos que se despliega al pasar el
-// ratón o al entrar con el teclado. Estas clases muestran lo que solo cabe
-// desplegada (textos, títulos de grupo, el recuadro de estado y el pie).
+// ratón o al moverse por ella con el teclado. Solo el foco de TECLADO
+// (:focus-visible) la mantiene abierta: el foco que deja un clic no cuenta, o
+// quedaría desplegada tras elegir una sección aunque el ratón ya no esté.
+// Estas clases muestran lo que solo cabe desplegada (textos, títulos de grupo,
+// el pie): al abrir entran después de que crezca el ancho, con un leve
+// desplazamiento; al cerrar se apagan enseguida, antes de que se pliegue.
 const soloDesplegada =
-  "md:opacity-0 md:transition-opacity md:group-hover/barra:opacity-100 md:group-focus-within/barra:opacity-100 motion-reduce:transition-none";
-const soloPlegada = "hidden md:block md:group-hover/barra:hidden md:group-focus-within/barra:hidden";
+  "md:-translate-x-1 md:opacity-0 md:transition-[opacity,transform] md:duration-200 md:ease-out md:group-hover/barra:translate-x-0 md:group-hover/barra:opacity-100 md:group-hover/barra:delay-150 md:group-has-[:focus-visible]/barra:translate-x-0 md:group-has-[:focus-visible]/barra:opacity-100 motion-reduce:transition-none";
+const soloPlegada = "hidden md:block md:group-hover/barra:hidden md:group-has-[:focus-visible]/barra:hidden";
 
 const colorTono = { ok: "bg-success", aviso: "bg-warning", fallo: "bg-destructive", nada: "bg-muted-foreground" };
 const textoTono = { ok: "text-success", aviso: "text-warning", fallo: "text-destructive", nada: "text-muted-foreground" };
@@ -143,7 +147,7 @@ function EstadoServicio() {
       <span className="flex justify-center" title={`FreeRADIUS: ${textoFr}`}><Punto tono={fr} /></span>
       <span className="flex justify-center" title={`Firewall: ${textoFw}`}><Punto tono={fw} /></span>
     </div>
-    <div className="mx-3 hidden w-[216px] rounded-md border bg-background p-3 text-xs md:group-hover/barra:block md:group-focus-within/barra:block">
+    <div className="mx-3 hidden w-[216px] rounded-md border bg-background p-3 text-xs md:group-hover/barra:block md:group-has-[:focus-visible]/barra:block">
       <div className={fila}>
         <span className="flex items-center gap-2 font-medium">
           <Punto tono={fr} />
@@ -219,11 +223,11 @@ function Marco({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen md:flex">
       {/* En escritorio el menú es una franja fija de iconos (64 px) que al pasar
-          el ratón, o al entrar con el teclado, se despliega a 240 px POR ENCIMA
+          el ratón, o al moverse por ella con el teclado, se despliega a 240 px POR ENCIMA
           del contenido, sin moverlo. El hueco de la franja lo guarda este
           separador. En el teléfono sigue siendo la fila de arriba. */}
       <div className="hidden md:block md:w-16 md:shrink-0" aria-hidden="true" />
-      <aside className="group/barra border-b bg-card md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:w-16 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r md:transition-[width,box-shadow] md:duration-200 md:ease-out md:hover:w-[240px] md:hover:shadow-xl md:hover:delay-150 md:focus-within:w-[240px] md:focus-within:shadow-xl motion-reduce:transition-none">
+      <aside className="group/barra border-b bg-card md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:w-16 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r md:transition-[width,box-shadow] md:delay-100 md:duration-300 md:ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:w-[240px] md:hover:delay-150 md:hover:shadow-[8px_0_32px_-12px_rgb(0_0_0/0.45)] md:has-[:focus-visible]:w-[240px] md:has-[:focus-visible]:delay-0 md:has-[:focus-visible]:shadow-[8px_0_32px_-12px_rgb(0_0_0/0.45)] motion-reduce:transition-none">
         <div className="flex items-center gap-2.5 px-4 md:h-[56px] md:shrink-0 md:border-b md:px-[22px] max-md:py-3">
           <ShieldCheck className="size-5 shrink-0 text-primary" aria-hidden="true" />
           <div className={cn("whitespace-nowrap leading-tight", soloDesplegada)}>

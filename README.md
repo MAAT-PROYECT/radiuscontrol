@@ -34,9 +34,10 @@ se lee entero en una línea; en el teléfono ocupan el ancho de la pantalla y el
 de línea dentro de su campo.
 
 En el ordenador, el menú de la izquierda es una franja estrecha de iconos que deja todo el
-ancho al contenido. Al pasar el ratón por encima (o al entrar en él con el tabulador) se
-despliega con los nombres de las secciones, el estado de FreeRADIUS y del firewall y la
-versión, por encima de la pantalla y sin moverla; al quitar el ratón se vuelve a plegar.
+ancho al contenido. Al pasar el ratón por encima (o al recorrerlo con el tabulador) se
+despliega con una animación suave con los nombres de las secciones, el estado de FreeRADIUS y del firewall y la
+versión, por encima de la pantalla y sin moverla; al quitar el ratón se vuelve a plegar,
+también después de elegir una sección con un clic.
 Plegado, el estado se ve con dos puntos de color y un punto amarillo sobre «Actualización»
 avisa de que hay cambios por instalar. En el teléfono el menú sigue siendo la fila de
 secciones de arriba.
