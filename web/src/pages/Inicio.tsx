@@ -298,7 +298,10 @@ export default function Inicio() {
   // Tabla de routers: 5 por página de entrada; 0 = todos. El tamaño elegido se
   // recuerda en la sesión del navegador.
   const [tamanoRouters, setTamanoRouters] = React.useState(() => {
-    const v = Number(sessionStorage.getItem(CLAVE_TAMANO_ROUTERS));
+    // Sin nada guardado getItem da null y Number(null) es 0 («Todos»): se
+    // comprueba antes de convertir para que la primera visita empiece en 5.
+    const guardado = sessionStorage.getItem(CLAVE_TAMANO_ROUTERS);
+    const v = guardado === null ? NaN : Number(guardado);
     return TAMANOS_ROUTERS.includes(v) ? v : 5;
   });
   const [paginaRouters, setPaginaRouters] = React.useState(1);
