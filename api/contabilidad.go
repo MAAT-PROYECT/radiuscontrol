@@ -260,9 +260,14 @@ func (a *App) rotarContabilidad(ctx context.Context, ruta string, inodo, posicio
 // llega justo después del Access-Accept), y de entre los que encajan, el del
 // mismo origen y el más cercano en el tiempo. RADIUS no da un identificador
 // común al login y al accounting, así que esto es lo más fiable que hay.
+//
+// Espera 10 s desde la entrada: el login llega antes que el Start, pero lo
+// carga otro bucle (bucleRegistro); sin la espera la sesión se quedaría con un
+// login anterior del mismo usuario.
 func (a *App) enlazarSesiones(ctx context.Context) error {
 	filas, err := a.db.Query(ctx, `SELECT id FROM sesiones_router
-		WHERE autenticacion_id IS NULL AND router_id IS NOT NULL AND entrada > now() - interval '15 minutes'
+		WHERE autenticacion_id IS NULL AND router_id IS NOT NULL
+		  AND entrada > now() - interval '15 minutes' AND entrada < now() - interval '10 seconds'
 		ORDER BY entrada`)
 	if err != nil {
 		return err

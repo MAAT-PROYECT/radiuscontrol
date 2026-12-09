@@ -355,8 +355,8 @@ ORIGEN_ACCT="198.51.100.40"
 SES_ACCT="rc-prueba-$$"
 ACCT_BASE="User-Name = \"$USUARIO_PRUEBA\", Calling-Station-Id = \"$ORIGEN_ACCT\""
 # Espera a que el login aceptado desde ORIGEN_ACCT tenga su sesión en el estado pedido.
-sesion_acct() { # <abierta | cerrada>
-    for _ in $(seq 1 15); do
+sesion_acct() { # <abierta | cerrada> (el enlace espera 10 s a que se cargue el login)
+    for _ in $(seq 1 30); do
         api GET "/api/autenticaciones?buscar=$USUARIO_PRUEBA&resultado=aceptado&tamano=100"
         FILA="$(printf '%s' "$CUERPO" | jq -c --arg o "$ORIGEN_ACCT" '[.autenticaciones[] | select(.origen == $o)][0]')"
         [ "$(printf '%s' "$FILA" | jq -r .sesion)" = "$1" ] && return 0
