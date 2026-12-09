@@ -161,21 +161,35 @@ export function MenuColumnas({
   columnas,
   ocultas,
   onCambiar,
+  compacto = false,
   className,
 }: {
   columnas: string[];
   ocultas: number[];
   onCambiar: (ocultas: number[]) => void;
+  // Solo el icono, para el rincón del encabezado de una tabla.
+  compacto?: boolean;
   className?: string;
 }) {
   const visibles = columnas.length - columnas.filter((_, i) => ocultas.includes(i)).length;
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
-        <Button variant="outline" className={cn("gap-2 font-normal", className)} title="Elegir qué columnas se ven">
+        <Button
+          variant={compacto ? "ghost" : "outline"}
+          size={compacto ? "icon" : "default"}
+          aria-label="Columnas"
+          className={cn(
+            compacto ? "relative size-7 text-muted-foreground hover:text-foreground" : "gap-2 font-normal",
+            compacto && visibles < columnas.length && "text-primary",
+            className,
+          )}
+          title={visibles < columnas.length ? `Columnas: se ven ${visibles} de ${columnas.length}` : "Elegir qué columnas se ven"}
+        >
           <Columns3 aria-hidden="true" />
-          Columnas
-          {visibles < columnas.length && (
+          {!compacto && "Columnas"}
+          {compacto && visibles < columnas.length && <span className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-primary" aria-hidden="true" />}
+          {!compacto && visibles < columnas.length && (
             <span className="rounded bg-muted px-1.5 font-mono text-[11px] text-muted-foreground">
               {visibles}/{columnas.length}
             </span>
@@ -192,7 +206,7 @@ export function MenuColumnas({
             const ultima = marcada && visibles === 1;
             return (
               <DropdownMenu.CheckboxItem
-                key={nombre}
+                key={i}
                 checked={marcada}
                 disabled={ultima}
                 // Que el menú siga abierto para marcar varias seguidas.
@@ -294,7 +308,9 @@ interface PropsTabla extends React.TableHTMLAttributes<HTMLTableElement> {
   // Paginación en el navegador: muestra solo las filas [desde, hasta) DESPUÉS
   // de ordenar, para que el orden abarque todas y no solo la página. Requiere id.
   tramo?: [number, number];
-  // Columnas ocultas, por su posición original (ver useColumnasOcultas). Requiere id.
+  // Columnas ocultas, por su posición original. Sin esta prop, una tabla con id
+  // lleva su propio botón «Columnas» en el rincón del encabezado y guarda la
+  // elección ella misma (useColumnasOcultas); con ella, la página pone el botón.
   ocultas?: number[];
 }
 
@@ -306,6 +322,10 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
   // Posiciones visibles de la columna que se arrastra y de la que está debajo.
   const [arrastrada, setArrastrada] = React.useState<number | null>(null);
   const [sobre, setSobre] = React.useState<number | null>(null);
+  const [ocultasPropias, setOcultasPropias] = useColumnasOcultas(id ?? "");
+  // Botón propio solo si la página no lleva el suyo.
+  const conBoton = Boolean(id) && ocultas === undefined;
+  const ocultasEfectivas = ocultas ?? (id ? ocultasPropias : []);
 
   let contenido: React.ReactNode = children;
   let movidas = false;
@@ -318,7 +338,7 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
     const vista = esPermutacion(columnas, n) ? columnas : Array.from({ length: n }, (_, k) => k);
     movidas = vista.some((v, k) => v !== k);
     // Lo que se pinta: el orden elegido sin las columnas ocultas (nunca todas).
-    const enPantalla = vista.filter((o) => !ocultas?.includes(o));
+    const enPantalla = vista.filter((o) => !ocultasEfectivas.includes(o));
     const pintadas = enPantalla.length > 0 ? enPantalla : vista;
 
     // de y a son posiciones en pantalla; se traducen al orden completo para que
@@ -394,6 +414,24 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
       );
     };
 
+    // Nombres para el menú, sacados del propio encabezado.
+    const nombres = filaCabeza
+      ? React.Children.toArray(filaCabeza.props.children).map((c, k) => {
+          const t = esElemento(c) ? textoDe(c.props.children).trim() : "";
+          return t || (esElemento(c) && typeof c.props.title === "string" ? c.props.title : `Columna ${k + 1}`);
+        })
+      : [];
+    // Las filas de una sola celda que abarcan toda la tabla (sin datos, títulos
+    // de grupo) se ajustan a las columnas que se ven.
+    const ancho = pintadas.length + (conBoton ? 1 : 0);
+    const ajustarAncho = (fila: React.ReactNode) => {
+      if (!esFila(fila)) return fila;
+      const celdas = React.Children.toArray(fila.props.children);
+      const unica = celdas.length === 1 ? celdas[0] : null;
+      if (!esElemento(unica) || !(unica.props as { colSpan?: number }).colSpan) return fila;
+      return React.cloneElement(fila, undefined, React.cloneElement(unica as React.ReactElement<Record<string, unknown>>, { colSpan: ancho }));
+    };
+
     contenido = partes.map((parte) => {
       if (!esElemento(parte)) return parte;
       if (parte.type === "thead") {
@@ -401,7 +439,17 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
           if (!esFila(fila)) return fila;
           const celdas = React.Children.toArray(fila.props.children);
           if (celdas.length !== n) return fila;
-          return React.cloneElement(fila, undefined, pintadas.map((original, pos) => encabezado(celdas[original], original, pos)));
+          const cabeceras = pintadas.map((original, pos) => encabezado(celdas[original], original, pos));
+          if (conBoton) {
+            // Pegada a la derecha: en pantallas estrechas sigue a la vista aunque la tabla se desplace.
+            cabeceras.push(
+              <th key="rc-columnas" className="sticky right-0 h-9 w-9 bg-card px-1 text-right align-middle last:rounded-tr-lg">
+                <div className="absolute inset-0 bg-muted/40" aria-hidden="true" />
+                <MenuColumnas compacto columnas={nombres} ocultas={ocultasEfectivas} onCambiar={setOcultasPropias} className="relative" />
+              </th>,
+            );
+          }
+          return React.cloneElement(fila, undefined, cabeceras);
         });
         return React.cloneElement(parte, undefined, filas);
       }
@@ -418,9 +466,12 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
           datos.sort((x, y) => compararValores(valorDe(x.celdas[orden.col]), valorDe(y.celdas[orden.col])) * sentido);
         }
         const visibles = tramo ? datos.slice(tramo[0], tramo[1]) : datos;
+        const relleno = conBoton ? [<td key="rc-columnas" className="border-t" />] : [];
         return React.cloneElement(parte, undefined, [
-          ...otras,
-          ...visibles.map(({ fila, celdas }) => React.cloneElement(fila, undefined, pintadas.map((original) => celdas[original]))),
+          ...otras.map(ajustarAncho),
+          ...visibles.map(({ fila, celdas }) =>
+            React.cloneElement(fila, undefined, [...pintadas.map((original) => celdas[original]), ...relleno]),
+          ),
         ]);
       }
       return parte;
@@ -806,8 +857,10 @@ export function Punto({
             : "bg-muted-foreground/50";
 
   return (
-    <span title={title} className={cn("inline-flex items-center gap-1.5 whitespace-nowrap text-sm", className)}>
-      <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", color)} />
+    // items-baseline + punto self-center: la línea base del conjunto es la del
+    // texto y no el borde inferior del punto, así queda a la par del resto de la fila.
+    <span title={title} className={cn("inline-flex items-baseline gap-1.5 whitespace-nowrap text-sm", className)}>
+      <span aria-hidden="true" className={cn("size-2 shrink-0 self-center rounded-full", color)} />
       {children}
     </span>
   );

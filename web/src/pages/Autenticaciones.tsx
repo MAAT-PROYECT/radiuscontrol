@@ -106,7 +106,6 @@ export default function Autenticaciones() {
   type Campo = "fecha" | "resultado" | "usuario" | "router" | "empresa" | "origen" | "metodo" | "detalle";
   const { orden, ordenarPor } = useOrden<Campo>("fecha", "autenticaciones-datos", false);
   const [ocultas, setOcultas] = useColumnasOcultas("autenticaciones");
-  const anchoTotal = COLUMNAS.length - ocultas.filter((i) => i < COLUMNAS.length).length || COLUMNAS.length;
   const ordenar = (campo: Campo) => {
     ordenarPor(campo);
     setPagina(1);
@@ -282,7 +281,7 @@ export default function Autenticaciones() {
           {lista?.length === 0 && (
             <tbody>
               <tr>
-                <Td colSpan={anchoTotal} className="font-sans text-sm">
+                <Td colSpan={COLUMNAS.length} className="font-sans text-sm">
                   <EstadoVacio titulo="No hay autenticaciones que coincidan." />
                 </Td>
               </tr>
@@ -292,7 +291,7 @@ export default function Autenticaciones() {
             <tbody key={`${i}-${b.clave}`}>
               {b.titulo !== null && (
                 <tr className="hover:!bg-transparent">
-                  <Td colSpan={anchoTotal} className="bg-muted/40 py-2 font-sans">
+                  <Td colSpan={COLUMNAS.length} className="bg-muted/40 py-2 font-sans">
                     <span className="text-sm font-semibold">{b.titulo}</span>
                     <span className="ml-2 font-mono text-xs text-muted-foreground">
                       {b.total} en total{b.total > b.filas.length ? `, ${b.filas.length} en esta página` : ""}
@@ -308,9 +307,9 @@ export default function Autenticaciones() {
                   <Td className="whitespace-nowrap py-1.5 tabular-nums text-muted-foreground">{fecha(a.fecha)}</Td>
                   <Td className="whitespace-nowrap py-1.5">
                     {sondeo ? (
-                      <Punto tono="muted" title="Petición con la contraseña vacía: el cliente SSH la envía al abrir la conexión, antes del login">Sondeo</Punto>
+                      <Punto className="text-[13px]" tono="muted" title="Petición con la contraseña vacía: el cliente SSH la envía al abrir la conexión, antes del login">Sondeo</Punto>
                     ) : (
-                      <Punto tono={rechazado ? "destructive" : "success"}>{rechazado ? "Rechazado" : "Aceptado"}</Punto>
+                      <Punto className="text-[13px]" tono={rechazado ? "destructive" : "success"}>{rechazado ? "Rechazado" : "Aceptado"}</Punto>
                     )}
                   </Td>
                   <Td className="py-1.5 font-semibold">
@@ -323,13 +322,13 @@ export default function Autenticaciones() {
                   <Td className="whitespace-nowrap py-1.5">
                     {/* Nombre e IP en una línea: filas de una sola altura. */}
                     <div className="flex items-baseline gap-2">
-                      <span className="max-w-[13rem] truncate font-sans text-sm" title={a.router || a.nas_identifier || undefined}>
+                      <span className="max-w-[13rem] truncate font-sans" title={a.router || a.nas_identifier || undefined}>
                         {a.router || a.nas_identifier || "—"}
                       </span>
                       <Copiable texto={a.ip_origen} className="text-xs text-muted-foreground" />
                     </div>
                   </Td>
-                  <Td className="py-1.5 font-sans text-sm">
+                  <Td className="py-1.5 font-sans">
                     <span className="block max-w-[12rem] truncate" title={a.empresa || undefined}>
                       {a.empresa || "—"}
                     </span>
