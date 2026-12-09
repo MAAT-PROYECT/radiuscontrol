@@ -326,7 +326,8 @@ export default function Autenticaciones() {
                       <span className="min-w-0 max-w-[13rem] truncate font-sans" title={a.router || a.nas_identifier || undefined}>
                         {a.router || a.nas_identifier || "—"}
                       </span>
-                      <Copiable flotante texto={a.ip_origen} className="text-xs text-muted-foreground" />
+                      {/* Si no cabe, se encoge antes la IP que el nombre del router. */}
+                      <Copiable flotante texto={a.ip_origen} className="min-w-0 shrink-[4] overflow-hidden text-xs text-muted-foreground" />
                     </div>
                   </Td>
                   <Td className="py-1.5 font-sans text-center">
