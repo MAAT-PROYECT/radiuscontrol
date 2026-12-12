@@ -65,7 +65,10 @@ En todas las tablas:
 - **Ancho de columna**: tira de la raya del borde derecho del encabezado (el cursor cambia
   a ↔). Doble clic en esa raya devuelve la columna a su ancho automático; con el teclado,
   Tab hasta la raya y flecha izquierda o derecha. Lo que no cabe en una columna estrecha se
-  corta con «…».
+  corta con «…». En Autenticaciones, en escritorio, la tabla se ajusta sola al ancho de la
+  pantalla sin barra horizontal: Salida, Router, Empresa y «Grupo o motivo» ceden sitio y
+  cortan su texto con «…» (completo al pasar el ratón); una columna estirada a mano conserva
+  su ancho aunque la tabla deje de caber. En el teléfono la tabla se desplaza de lado.
 - **Ordenar**: pulsa un encabezado para ordenar por esa columna; otra pulsación invierte
   el sentido. En Autenticaciones y en el registro de actividad, que están paginados,
   ordena el servidor sobre todos los registros, no solo sobre la página a la vista.
@@ -147,8 +150,9 @@ En todas las tablas:
 - **Salida y tiempo conectado** de cada login aceptado, a partir del accounting RADIUS
   (1813/udp) que envía el router: un aviso al abrirse la sesión de WinBox, SSH o WebFig y
   otro al cerrarse, con la duración y el motivo (cerró la sesión, conexión perdida, por
-  inactividad...). Mientras sigue abierta, la salida dice «Abierta» y el tiempo va
-  contando. Si el router se reinicia con sesiones abiertas, se cierran como «Router
+  inactividad...). Si la sesión termina el mismo día que empezó, la salida muestra solo la
+  hora (la fecha ya está en la primera columna). Mientras sigue abierta, la salida dice
+  «Abierta» y el tiempo va contando. Si el router se reinicia con sesiones abiertas, se cierran como «Router
   reiniciado»; si en 7 días no llega el aviso de salida, quedan como «Sin cierre». Una
   raya significa que el router no envió accounting de esa sesión. RADIUS no da un
   identificador común al login y a su sesión: se emparejan por router, usuario, origen y
