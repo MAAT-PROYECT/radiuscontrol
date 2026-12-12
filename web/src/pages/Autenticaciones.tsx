@@ -21,7 +21,7 @@ import {
 import { ModalOrigen, type BorradorOrigen } from "@/components/Origenes";
 import { BotonVaciar } from "@/components/Vaciar";
 import { api, type Autenticacion, type PaginaAutenticaciones } from "@/lib/api";
-import { cn, duracion, duracionSegundos, fecha, motivoLegible, motivoSalidaRouter } from "@/lib/utils";
+import { cn, duracion, duracionSegundos, fecha, hora, mismoDia, motivoLegible, motivoSalidaRouter } from "@/lib/utils";
 import { useApp } from "../contexto";
 import { AvisoDescartes } from "@/components/AvisoDescartes";
 import { useFiltro } from "../filtro";
@@ -58,9 +58,13 @@ function salidaSesion(a: Autenticacion) {
     case "cerrada":
       // Fecha y motivo en una línea, para que la fila no crezca.
       return (
-        <span className="flex items-baseline gap-2 [justify-content:safe_center]" title={a.motivo_salida ? motivoSalidaRouter(a.motivo_salida) : undefined}>
-          <span className="text-muted-foreground">{a.salida ? fecha(a.salida) : "—"}</span>
-          {a.motivo_salida && <span className="font-sans text-xs text-muted-foreground/80">{motivoSalidaRouter(a.motivo_salida)}</span>}
+        <span
+          className="flex items-baseline gap-2 [justify-content:safe_center]"
+          title={[fecha(a.salida), a.motivo_salida ? motivoSalidaRouter(a.motivo_salida) : ""].filter(Boolean).join(" · ")}
+        >
+          {/* El mismo día que la entrada basta la hora: la fecha ya está en su columna. */}
+          <span className="shrink-0 text-muted-foreground">{a.salida ? (mismoDia(a.fecha, a.salida) ? hora(a.salida) : fecha(a.salida)) : "—"}</span>
+          {a.motivo_salida && <span className="min-w-0 truncate font-sans text-xs text-muted-foreground/80">{motivoSalidaRouter(a.motivo_salida)}</span>}
         </span>
       );
     case "abierta":
@@ -260,12 +264,12 @@ export default function Autenticaciones() {
               <ThOrden campo="usuario" orden={orden} onOrden={ordenar}>
                 Usuario
               </ThOrden>
-              <Th title="Cuándo terminó la sesión en el router, según el accounting que envía">Salida</Th>
+              <Th encoge className="lg:w-[15%]" title="Cuándo terminó la sesión en el router, según el accounting que envía">Salida</Th>
               <Th>Tiempo conectado</Th>
-              <ThOrden campo="router" orden={orden} onOrden={ordenar}>
+              <ThOrden encoge className="lg:w-[20%]" campo="router" orden={orden} onOrden={ordenar}>
                 Router
               </ThOrden>
-              <ThOrden campo="empresa" orden={orden} onOrden={ordenar}>
+              <ThOrden encoge className="lg:w-[8%]" campo="empresa" orden={orden} onOrden={ordenar}>
                 Empresa
               </ThOrden>
               <ThOrden campo="origen" orden={orden} onOrden={ordenar}>
@@ -274,7 +278,7 @@ export default function Autenticaciones() {
               <ThOrden campo="metodo" orden={orden} onOrden={ordenar}>
                 Método
               </ThOrden>
-              <ThOrden campo="detalle" orden={orden} onOrden={ordenar}>
+              <ThOrden encoge className="lg:w-[12%]" campo="detalle" orden={orden} onOrden={ordenar}>
                 Grupo o motivo
               </ThOrden>
             </tr>
@@ -318,9 +322,9 @@ export default function Autenticaciones() {
                       {a.usuario || "—"}
                     </span>
                   </Td>
-                  <Td className="whitespace-nowrap py-1.5 tabular-nums text-center">{salidaSesion(a)}</Td>
+                  <Td encoge className="whitespace-nowrap py-1.5 tabular-nums text-center lg:w-[15%]">{salidaSesion(a)}</Td>
                   <Td className="whitespace-nowrap py-1.5 tabular-nums text-center">{tiempoSesion(a, datos?.ahora)}</Td>
-                  <Td className="whitespace-nowrap py-1.5 text-center">
+                  <Td encoge className="whitespace-nowrap py-1.5 text-center lg:w-[20%]">
                     {/* Nombre e IP en una línea: filas de una sola altura. */}
                     <div className="flex items-baseline gap-2 [justify-content:safe_center]">
                       <span className="min-w-0 max-w-[13rem] truncate font-sans" title={a.router || a.nas_identifier || undefined}>
@@ -330,7 +334,7 @@ export default function Autenticaciones() {
                       <Copiable flotante texto={a.ip_origen} className="min-w-0 shrink-[4] overflow-hidden text-xs text-muted-foreground" />
                     </div>
                   </Td>
-                  <Td className="py-1.5 font-sans text-center">
+                  <Td encoge className="py-1.5 font-sans text-center lg:w-[8%]">
                     <span className="mx-auto block max-w-[12rem] truncate" title={a.empresa || undefined}>
                       {a.empresa || "—"}
                     </span>
@@ -359,7 +363,7 @@ export default function Autenticaciones() {
                     </div>
                   </Td>
                   <Td className="whitespace-nowrap py-1.5 text-center">{a.metodo || "—"}</Td>
-                  <Td className="py-1.5 text-center">
+                  <Td encoge className="py-1.5 text-center lg:w-[12%]">
                     {sondeo ? (
                       <span className="mx-auto block max-w-[18rem] truncate font-sans text-muted-foreground" title="Contraseña vacía al abrir la conexión. No es un intento fallido.">
                         Contraseña vacía al abrir la conexión. No es un intento fallido.

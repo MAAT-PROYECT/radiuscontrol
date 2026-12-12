@@ -18,6 +18,25 @@ export function fecha(iso: string | null | undefined) {
   return Number.isNaN(d.getTime()) ? "—" : formatoFecha.format(d);
 }
 
+const formatoHora = new Intl.DateTimeFormat("es-EC", { timeStyle: "short", timeZone: "America/Guayaquil" });
+const formatoDia = new Intl.DateTimeFormat("es-EC", { dateStyle: "short", timeZone: "America/Guayaquil" });
+
+// Solo la hora, en hora de Ecuador.
+export function hora(iso: string | null | undefined) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "—" : formatoHora.format(d);
+}
+
+// Si dos instantes caen el mismo día en Ecuador.
+export function mismoDia(a: string | null | undefined, b: string | null | undefined) {
+  if (!a || !b) return false;
+  const da = new Date(a);
+  const db = new Date(b);
+  if (Number.isNaN(da.getTime()) || Number.isNaN(db.getTime())) return false;
+  return formatoDia.format(da) === formatoDia.format(db);
+}
+
 // Tiempo entre dos instantes en palabras cortas: «45 s», «12 min», «3 h 05 min», «2 d 4 h».
 export function duracion(desde: string, hasta: string) {
   const ms = new Date(hasta).getTime() - new Date(desde).getTime();

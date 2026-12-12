@@ -610,17 +610,20 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
 
 // sinOrden: la columna no se puede ordenar (por ejemplo, la de acciones).
 // ancho: lo pone Table cuando se ajusta la columna (ver ConAncho).
+// encoge: en escritorio la columna cede ancho para que la tabla quepa sin barra
+// horizontal y su texto se corta con «…» (ver encogible).
 export function Th({
   className,
   sinOrden: _sinOrden,
   ancho,
+  encoge = false,
   children,
   style,
   ...props
-}: React.ThHTMLAttributes<HTMLTableCellElement> & { sinOrden?: boolean; ancho?: number }) {
+}: React.ThHTMLAttributes<HTMLTableCellElement> & { sinOrden?: boolean; ancho?: number; encoge?: boolean }) {
   return (
     <th
-      className={cn("h-9 whitespace-nowrap bg-muted/40 px-4 text-left align-middle text-[11px] font-semibold uppercase tracking-wider text-muted-foreground first:rounded-tl-lg last:rounded-tr-lg", className)}
+      className={cn("h-9 whitespace-nowrap bg-muted/40 px-4 text-left align-middle text-[11px] font-semibold uppercase tracking-wider text-muted-foreground first:rounded-tl-lg last:rounded-tr-lg", encoge && ancho === undefined && encogible, className)}
       // Con ancho fijado, el th lo declara también (sin contar el relleno): si
       // no, la tabla reparte el espacio sobrante y la columna crece sola.
       style={ancho === undefined ? style : { ...style, width: ancho, boxSizing: "content-box" }}
@@ -630,6 +633,12 @@ export function Th({
     </th>
   );
 }
+
+// Columna que cede ancho: max-width 0 quita su mínimo en el reparto de la tabla
+// y el porcentaje de ancho que le pone la página (lg:w-[..%]) decide cuánto le
+// queda. Solo en escritorio: en el teléfono la tabla sigue desplazándose. Una
+// columna ajustada a mano (ancho) conserva su ancho y no encoge.
+const encogible = "lg:max-w-0 lg:overflow-hidden lg:text-ellipsis";
 
 // Ancho mínimo de una columna ajustada a mano, en px.
 const ANCHO_MINIMO = 40;
@@ -656,11 +665,12 @@ export function Td({
   className,
   valor: _valor,
   ancho,
+  encoge = false,
   children,
   ...props
-}: React.TdHTMLAttributes<HTMLTableCellElement> & { valor?: Valor; ancho?: number }) {
+}: React.TdHTMLAttributes<HTMLTableCellElement> & { valor?: Valor; ancho?: number; encoge?: boolean }) {
   return (
-    <td className={cn("border-t px-4 py-2.5 align-middle", className)} {...props}>
+    <td className={cn("border-t px-4 py-2.5 align-middle", encoge && ancho === undefined && encogible, className)} {...props}>
       <ConAncho ancho={ancho}>{children}</ConAncho>
     </td>
   );
@@ -775,6 +785,7 @@ export function ThOrden<C extends string>({
   orden: Orden<C>;
   onOrden: (campo: C) => void;
   children: React.ReactNode;
+  encoge?: boolean;
 } & Omit<React.ThHTMLAttributes<HTMLTableCellElement>, "children">) {
   const activo = orden.campo === campo;
   return (
