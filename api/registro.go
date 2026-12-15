@@ -58,6 +58,8 @@ func descodificar(s string) string {
 	if err != nil {
 		v = s
 	}
+	// PostgreSQL tampoco admite el carácter nulo en un texto.
+	v = strings.ReplaceAll(v, "\x00", "")
 	if utf8.ValidString(v) {
 		return v
 	}

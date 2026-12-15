@@ -763,6 +763,7 @@ func TestDescodificarLatin1(t *testing.T) {
 		"Soporte":                            "Soporte",
 		"%E1rea%20t%E9cnica":                 "área técnica",
 		"100%":                               "100%",
+		"con%00nulo":                         "connulo",
 	}
 	for entrada, quiero := range casos {
 		obtenido := descodificar(entrada)
