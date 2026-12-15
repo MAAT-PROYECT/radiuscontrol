@@ -76,6 +76,29 @@ func validarRol(r string) error {
 	return nil
 }
 
+// claveParaOperador decide la contraseña de un alta o de un restablecimiento.
+// Vacía: la genera el panel. Con valor: la escribió un administrador y pasa
+// por la misma política que el cambio de contraseña propia, para que no entre
+// por esta puerta una clave más débil de lo que el panel exige por la otra.
+// Devuelve además si la generó el panel, que es lo que decide si se muestra.
+func claveParaOperador(escrita string) (clave string, generada bool, err error) {
+	if escrita == "" {
+		return aleatorioHex(10), true, nil
+	}
+	if err := validarClavePanel(escrita); err != nil {
+		return "", false, err
+	}
+	return escrita, false, nil
+}
+
+// Para la auditoría: deja constancia de por qué vía se puso la contraseña.
+func origenClave(generada bool) string {
+	if generada {
+		return "generada"
+	}
+	return "manual"
+}
+
 // ------------------------------------------------------------------ mi cuenta
 
 func (a *App) cambiarMiClave(w http.ResponseWriter, r *http.Request, op *Operador) error {
@@ -280,6 +303,8 @@ func (a *App) crearOperador(w http.ResponseWriter, r *http.Request, op *Operador
 	var in struct {
 		Usuario string `json:"usuario"`
 		Rol     string `json:"rol"`
+		// Opcional: si llega vacía, la genera el panel.
+		Clave string `json:"clave"`
 	}
 	if err := leerJSON(w, r, &in); err != nil {
 		return err
@@ -291,7 +316,10 @@ func (a *App) crearOperador(w http.ResponseWriter, r *http.Request, op *Operador
 	if err := validarRol(in.Rol); err != nil {
 		return err
 	}
-	clave := aleatorioHex(10)
+	clave, generada, err := claveParaOperador(in.Clave)
+	if err != nil {
+		return err
+	}
 	hash, err := hashArgon2(clave)
 	if err != nil {
 		return err
@@ -306,12 +334,19 @@ func (a *App) crearOperador(w http.ResponseWriter, r *http.Request, op *Operador
 		}
 		return err
 	}
-	a.auditar(ctx, op.Usuario, ipCliente(r), "operador.creado", in.Usuario, map[string]any{"rol": in.Rol})
+	a.auditar(ctx, op.Usuario, ipCliente(r), "operador.creado", in.Usuario,
+		map[string]any{"rol": in.Rol, "clave": origenClave(generada)})
 	o, err := a.operadorPorID(ctx, id)
 	if err != nil {
 		return err
 	}
-	escribirJSON(w, http.StatusCreated, map[string]any{"operador": o, "clave_generada": clave})
+	// La clave solo se devuelve si la generó el panel. Si la escribió quien
+	// crea el operador, ya la sabe: devolverla solo la pasearía de más.
+	res := map[string]any{"operador": o}
+	if generada {
+		res["clave_generada"] = clave
+	}
+	escribirJSON(w, http.StatusCreated, res)
 	return nil
 }
 
@@ -417,7 +452,17 @@ func (a *App) restablecerOperador(w http.ResponseWriter, r *http.Request, op *Op
 	if err != nil {
 		return err
 	}
-	clave := aleatorioHex(10)
+	var in struct {
+		// Opcional: si llega vacía, la genera el panel.
+		Clave string `json:"clave"`
+	}
+	if err := leerJSON(w, r, &in); err != nil {
+		return err
+	}
+	clave, generada, err := claveParaOperador(in.Clave)
+	if err != nil {
+		return err
+	}
 	hash, err := hashArgon2(clave)
 	if err != nil {
 		return err
@@ -442,8 +487,13 @@ func (a *App) restablecerOperador(w http.ResponseWriter, r *http.Request, op *Op
 	if err != nil {
 		return err
 	}
-	a.auditar(ctx, op.Usuario, ipCliente(r), "operador.clave_restablecida", usuario, nil)
-	escribirJSON(w, http.StatusOK, map[string]any{"clave_generada": clave})
+	a.auditar(ctx, op.Usuario, ipCliente(r), "operador.clave_restablecida", usuario,
+		map[string]any{"clave": origenClave(generada)})
+	res := map[string]any{}
+	if generada {
+		res["clave_generada"] = clave
+	}
+	escribirJSON(w, http.StatusOK, res)
 	return nil
 }
 

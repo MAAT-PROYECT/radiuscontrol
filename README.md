@@ -213,6 +213,12 @@ Organizada en pestañas, que se recuerdan mientras dure la sesión: **Operadores
 **Mi cuenta**, **Sesiones** e **Historial** (solo el suyo).
 
 - Operadores del panel con dos roles: administrador y solo lectura.
+- Al crear un operador y al restablecer su contraseña se elige entre que **la genere el
+  panel** —se muestra una sola vez, con botón de copiar— o **escribirla a mano**. La que se
+  escribe a mano pasa por la misma regla que el cambio de contraseña propia (entre 12 y 128
+  caracteres) y el servidor no la devuelve: quien la puso ya la sabe, y así no queda en los
+  registros. El registro de actividad anota por qué vía se puso («generada» o «manual»),
+  nunca la contraseña.
 - Verificación en dos pasos (TOTP) con código QR.
 - Bloqueo del inicio de sesión tras 4 intentos fallidos, por dirección IP y por cuenta,
   con desbloqueo desde el panel. A quien no logra entrar se le responde siempre lo mismo

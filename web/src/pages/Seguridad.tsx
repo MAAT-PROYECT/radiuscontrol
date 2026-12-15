@@ -91,11 +91,60 @@ function TarjetaMiCuenta() {
   );
 }
 
+// Las dos vías para poner una contraseña de operador: que la genere el panel
+// (lo habitual) o escribirla a mano. El mínimo de 12 caracteres es el mismo que
+// aplica el servidor en validarClavePanel; aquí solo se adelanta el aviso.
+const MIN_CLAVE = 12;
+
+function CampoClave({
+  id,
+  manual,
+  clave,
+  onManual,
+  onClave,
+}: {
+  id: string;
+  manual: boolean;
+  clave: string;
+  onManual: (manual: boolean) => void;
+  onClave: (clave: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={`${id}-modo`}>Contraseña</Label>
+      <select id={`${id}-modo`} className={selector} value={manual ? "manual" : "generada"} onChange={(e) => onManual(e.target.value === "manual")}>
+        <option value="generada">Generarla el panel y mostrarla una sola vez</option>
+        <option value="manual">Escribirla yo</option>
+      </select>
+      {manual && (
+        <>
+          <Input
+            id={`${id}-clave`}
+            type="password"
+            required
+            minLength={MIN_CLAVE}
+            maxLength={128}
+            autoComplete="new-password"
+            value={clave}
+            onChange={(e) => onClave(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">
+            Entre {MIN_CLAVE} y 128 caracteres. No se mostrará después: anótala antes de guardar.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Operadores() {
   const { operador, avisar, avisarError, confirmar } = useApp();
   const [lista, setLista] = React.useState<OperadorDetalle[] | null>(null);
-  const [alta, setAlta] = React.useState<{ usuario: string; rol: string } | null>(null);
+  const [alta, setAlta] = React.useState<{ usuario: string; rol: string; manual: boolean; clave: string } | null>(null);
   const [miCuenta, setMiCuenta] = React.useState(false);
+  // Restablecer con una contraseña escrita a mano: el operador cuya clave se
+  // cambia, o null mientras no haya ninguno.
+  const [reclave, setReclave] = React.useState<{ o: OperadorDetalle; manual: boolean; clave: string } | null>(null);
 
   const cargar = React.useCallback(async () => {
     try {
@@ -122,27 +171,47 @@ function Operadores() {
     e.preventDefault();
     if (!alta) return;
     try {
-      const r = await api<{ operador: OperadorDetalle; clave_generada: string }>("POST", "/operadores", alta);
+      const r = await api<{ operador: OperadorDetalle; clave_generada?: string }>("POST", "/operadores", {
+        usuario: alta.usuario,
+        rol: alta.rol,
+        clave: alta.manual ? alta.clave : "",
+      });
       setAlta(null);
       await cargar();
-      avisar({
-        titulo: `Operador «${r.operador.usuario}» creado`,
-        mensaje: "Esta contraseña se muestra una sola vez. Entrégasela y pídele que la cambie al entrar.",
-        copiable: r.clave_generada,
-      });
+      // Si la escribiste tú, el servidor no la devuelve: ya la sabes.
+      avisar(
+        r.clave_generada
+          ? {
+              titulo: `Operador «${r.operador.usuario}» creado`,
+              mensaje: "Esta contraseña se muestra una sola vez. Entrégasela y pídele que la cambie al entrar.",
+              copiable: r.clave_generada,
+            }
+          : {
+              titulo: `Operador «${r.operador.usuario}» creado`,
+              mensaje: "Entra con la contraseña que acabas de escribir. Pídele que la cambie al entrar.",
+            },
+      );
     } catch (err) {
       avisarError(err);
     }
   };
 
-  const restablecer = async (o: OperadorDetalle) => {
-    if (!(await confirmar("Restablecer la contraseña", `Se generará una contraseña nueva para «${o.usuario}», se cerrarán sus sesiones y se quitará el bloqueo si lo tiene.`, "Restablecer"))) return;
+  // clave vacía: la genera el panel. Con valor: la ha escrito un administrador.
+  const restablecer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reclave) return;
+    const { o, manual, clave } = reclave;
     try {
-      const r = await api<{ clave_generada: string }>("POST", `/operadores/${o.id}/clave`, {});
+      const r = await api<{ clave_generada?: string }>("POST", `/operadores/${o.id}/clave`, { clave: manual ? clave : "" });
+      setReclave(null);
       await cargar();
-      avisar({ titulo: `Contraseña nueva de «${o.usuario}»`, mensaje: "Se muestra una sola vez.", copiable: r.clave_generada });
-    } catch (e) {
-      avisarError(e);
+      avisar(
+        r.clave_generada
+          ? { titulo: `Contraseña nueva de «${o.usuario}»`, mensaje: "Se muestra una sola vez.", copiable: r.clave_generada }
+          : { titulo: `Contraseña nueva de «${o.usuario}»`, mensaje: "Queda puesta la que acabas de escribir. Se han cerrado sus sesiones." },
+      );
+    } catch (err) {
+      avisarError(err);
     }
   };
 
@@ -161,7 +230,7 @@ function Operadores() {
       titulo="Operadores del panel"
       descripcion="Quién puede entrar a RadiusControl. Los administradores cambian todo; las cuentas de solo lectura únicamente consultan."
       accion={
-        <Button size="sm" onClick={() => setAlta({ usuario: "", rol: "lectura" })}>
+        <Button size="sm" onClick={() => setAlta({ usuario: "", rol: "lectura", manual: false, clave: "" })}>
           <Plus /> Nuevo operador
         </Button>
       }
@@ -217,7 +286,7 @@ function Operadores() {
                         sujeto={o.usuario}
                         acciones={[
                           ...(o.bloqueado ? [{ texto: "Desbloquear", icono: LockOpen, onSelect: () => hacer(() => api("POST", `/operadores/${o.id}/desbloquear`, {})) }] : []),
-                          { texto: "Restablecer contraseña", icono: KeyRound, onSelect: () => restablecer(o) },
+                          { texto: "Restablecer contraseña", icono: KeyRound, onSelect: () => setReclave({ o, manual: false, clave: "" }) },
                           ...(o.totp ? [{ texto: "Retirar doble factor", icono: ShieldOff, onSelect: () => quitarTotp(o) }] : []),
                           {
                             texto: o.activo ? "Suspender" : "Activar",
@@ -240,7 +309,7 @@ function Operadores() {
 
       <Dialog open={alta !== null} onOpenChange={(abierto) => !abierto && setAlta(null)}>
         {alta && (
-          <DialogContent tamano="sm" titulo="Nuevo operador" descripcion="El panel genera una contraseña inicial y te la muestra una sola vez.">
+          <DialogContent tamano="sm" titulo="Nuevo operador" descripcion="Elige si la contraseña inicial la genera el panel o la escribes tú.">
             <form onSubmit={crear} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="op-usuario">Usuario</Label>
@@ -253,11 +322,44 @@ function Operadores() {
                   <option value="administrador">Administrador: control total del panel</option>
                 </select>
               </div>
+              <CampoClave
+                id="op"
+                manual={alta.manual}
+                clave={alta.clave}
+                onManual={(manual) => setAlta({ ...alta, manual, clave: "" })}
+                onClave={(clave) => setAlta({ ...alta, clave })}
+              />
               <DialogFooter>
                 <Button variant="outline" onClick={() => setAlta(null)}>
                   Cancelar
                 </Button>
                 <Button type="submit">Crear</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        )}
+      </Dialog>
+
+      <Dialog open={reclave !== null} onOpenChange={(abierto) => !abierto && setReclave(null)}>
+        {reclave && (
+          <DialogContent
+            tamano="sm"
+            titulo="Restablecer la contraseña"
+            descripcion={`Se cerrarán las sesiones de «${reclave.o.usuario}» y se le quitará el bloqueo si lo tiene.`}
+          >
+            <form onSubmit={restablecer} className="space-y-4">
+              <CampoClave
+                id="rc"
+                manual={reclave.manual}
+                clave={reclave.clave}
+                onManual={(manual) => setReclave({ ...reclave, manual, clave: "" })}
+                onClave={(clave) => setReclave({ ...reclave, clave })}
+              />
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setReclave(null)}>
+                  Cancelar
+                </Button>
+                <Button type="submit">Restablecer</Button>
               </DialogFooter>
             </form>
           </DialogContent>
