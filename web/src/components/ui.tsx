@@ -545,12 +545,15 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
         return React.cloneElement(parte, undefined, filas);
       }
       if (parte.type === "tbody") {
+        // Las filas sueltas (título de grupo, «Ver más») guardan su sitio: las
+        // que vienen antes de los datos van delante y las de después, detrás.
         const otras: React.ReactNode[] = [];
+        const finales: React.ReactNode[] = [];
         const datos: { fila: Elemento; celdas: React.ReactNode[] }[] = [];
         for (const fila of React.Children.toArray(parte.props.children)) {
           const celdas = esFila(fila) ? React.Children.toArray(fila.props.children) : [];
           if (esFila(fila) && celdas.length === n) datos.push({ fila, celdas });
-          else otras.push(fila);
+          else (datos.length > 0 ? finales : otras).push(fila);
         }
         if (orden && orden.col < n) {
           const sentido = orden.asc ? 1 : -1;
@@ -570,6 +573,7 @@ export function Table({ id, ordenLocal = true, tramo, ocultas, className, childr
               ...relleno,
             ]),
           ),
+          ...finales.map(ajustarAncho),
         ]);
       }
       return parte;

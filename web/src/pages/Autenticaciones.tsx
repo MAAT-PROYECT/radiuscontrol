@@ -394,8 +394,9 @@ export default function Autenticaciones() {
               })}
               {b.titulo !== null && (b.total > b.filas.length || b.filas.length > POR_GRUPO) && (
                 <tr className="hover:!bg-transparent">
-                  <Td colSpan={COLUMNAS.length} className="py-1.5 text-center font-sans">
-                    <div className="flex items-center justify-center gap-4 text-xs">
+                  <Td colSpan={COLUMNAS.length} className="py-1.5 font-sans">
+                    {/* A la izquierda, bajo el título: en el móvil la tabla es más ancha que la pantalla. */}
+                    <div className="sticky left-3 flex w-fit items-center gap-4 text-xs">
                       {b.total > b.filas.length && (
                         <button
                           type="button"
