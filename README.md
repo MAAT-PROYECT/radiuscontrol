@@ -75,8 +75,8 @@ En todas las tablas:
 - **Agrupar** (en Routers, Usuarios MikroTik y Autenticaciones): el selector «Agrupar»,
   junto a los filtros, reparte las filas en bloques con un encabezado y su número de
   elementos. El orden por columna se aplica dentro de cada bloque. En Autenticaciones,
-  que está paginada, agrupa el servidor sobre todos los registros: cada bloque sale entero
-  y seguido, y su encabezado dice cuántos tiene en total.
+  que está paginada, agrupa el servidor sobre todos los registros y pagina por grupos:
+  cada página trae todos sus grupos, cada uno con sus 5 últimas autenticaciones.
 - **Ocultar columnas** (en todas las tablas): el icono de columnas, en el rincón derecho
   del encabezado de cada tabla, abre una casilla por columna; siempre queda al menos una a
   la vista y «Mostrar todas» las devuelve. Con columnas ocultas, el icono se pone azul con
@@ -87,7 +87,7 @@ En todas las tablas:
   y el orden de las filas se guardan en el navegador y siguen igual al recargar, al cerrar
   la sesión y al volver a entrar. «Restablecer columnas, anchos y orden», bajo la tabla,
   devuelve todo eso a como venía (las columnas ocultas se devuelven con «Mostrar todas»).
-  La agrupación sí se olvida al salir del panel.
+  En Autenticaciones también se recuerda la agrupación elegida, aunque se abra otra pestaña.
 
 ### Inicio
 
@@ -158,9 +158,11 @@ En todas las tablas:
   identificador común al login y a su sesión: se emparejan por router, usuario, origen y
   hora. Las sesiones se conservan lo mismo que las autenticaciones.
 - Las direcciones se copian con un clic.
-- **Agrupar** por router, por empresa, por usuario o por resultado. El encabezado de cada
-  bloque dice cuántos registros tiene en total y, si el bloque sigue en la página
-  siguiente, cuántos se ven en esta.
+- **Agrupar** por router, por empresa, por usuario o por resultado. Se ven todos los
+  grupos a la vez, cada uno con sus 5 últimas autenticaciones, y la paginación cuenta
+  grupos. El encabezado de cada bloque dice cuántos registros tiene en total y cuántos se
+  ven; «Ver 25 más» bajo el bloque trae las siguientes de ese grupo y «Ver menos» lo
+  devuelve a 5. La agrupación elegida se recuerda en el navegador.
 - **Peticiones descartadas**: si FreeRADIUS tira sin responder las peticiones de un router
   dado de alta (porque el secreto del router no coincide con el del panel, o porque no
   envía Message-Authenticator y se le exige), aparece un aviso aquí y en Inicio con el
