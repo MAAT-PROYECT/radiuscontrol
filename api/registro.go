@@ -15,6 +15,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -47,11 +48,24 @@ type Autenticacion struct {
 // Las líneas antiguas tienen 11 campos; desde el sondeo SSH, 12.
 const camposRegistro = 12
 
+// descodificar deshace el escapado %XX con que FreeRADIUS escribe cada campo.
+// RouterOS manda algunos textos (la identidad del router en NAS-Identifier, por
+// ejemplo «CORE BAÑOS») en Latin-1, no en UTF-8: un byte suelto como 0xD1 haría
+// que PostgreSQL rechace el lote entero y la lectura del registro se quedaría
+// atascada en esa línea. Lo que no es UTF-8 válido se lee como Latin-1.
 func descodificar(s string) string {
-	if v, err := url.PathUnescape(s); err == nil {
+	v, err := url.PathUnescape(s)
+	if err != nil {
+		v = s
+	}
+	if utf8.ValidString(v) {
 		return v
 	}
-	return s
+	r := make([]rune, 0, len(v))
+	for i := 0; i < len(v); i++ {
+		r = append(r, rune(v[i]))
+	}
+	return string(r)
 }
 
 // parsearLinea interpreta una línea del registro que escribe FreeRADIUS

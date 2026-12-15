@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 func TestHashNTVectorConocido(t *testing.T) {
@@ -749,6 +750,27 @@ func TestVistaAccesos(t *testing.T) {
 	} {
 		if !strings.Contains(string(j), esperado) {
 			t.Errorf("falta %s en la respuesta:\n%s", esperado, j)
+		}
+	}
+}
+
+// RouterOS manda la identidad del router en Latin-1: la «Ñ» llega como %D1 y no
+// puede pasar a PostgreSQL como un byte suelto (atascaba la lectura del registro).
+func TestDescodificarLatin1(t *testing.T) {
+	casos := map[string]string{
+		"ACCESSNET%20-%20CORE%20BA%D1OS%201": "ACCESSNET - CORE BAÑOS 1",
+		"CORE%20BA%C3%91OS":                  "CORE BAÑOS",
+		"Soporte":                            "Soporte",
+		"%E1rea%20t%E9cnica":                 "área técnica",
+		"100%":                               "100%",
+	}
+	for entrada, quiero := range casos {
+		obtenido := descodificar(entrada)
+		if obtenido != quiero {
+			t.Errorf("descodificar(%q) = %q, quería %q", entrada, obtenido, quiero)
+		}
+		if !utf8.ValidString(obtenido) {
+			t.Errorf("descodificar(%q) no es UTF-8 válido", entrada)
 		}
 	}
 }
