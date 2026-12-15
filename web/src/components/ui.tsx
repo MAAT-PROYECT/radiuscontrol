@@ -861,7 +861,9 @@ export function Paginacion({
   onPagina,
   onTamano,
   tamanos = [25, 50, 100],
+  unidad = "",
 }: {
+  unidad?: string; // qué se cuenta, si no son filas («grupos»)
   pagina: number;
   paginas: number;
   total: number;
@@ -875,7 +877,7 @@ export function Paginacion({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
       <span className="text-muted-foreground" aria-live="polite">
-        {total > 0 ? `${desde}–${hasta} de ${total}` : "Sin resultados"}
+        {total > 0 ? `${desde}–${hasta} de ${total}${unidad ? ` ${unidad}` : ""}` : "Sin resultados"}
       </span>
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-2 text-muted-foreground">

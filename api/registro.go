@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"context"
 	"errors"
 	"fmt"
@@ -44,6 +45,13 @@ type Autenticacion struct {
 	Duracion      *int64     `json:"duracion,omitempty"`
 	MotivoSalida  string     `json:"motivo_salida,omitempty"`
 }
+
+// Al agrupar, filas que trae cada grupo si no se pide más, y el máximo que se
+// puede pedir para uno («Ver más»).
+const (
+	porGrupo    = 5
+	maxPorGrupo = 500
+)
 
 // Las líneas antiguas tienen 11 campos; desde el sondeo SSH, 12.
 const camposRegistro = 12
@@ -305,19 +313,21 @@ func (a *App) listarAutenticaciones(w http.ResponseWriter, r *http.Request, _ *O
 		Scan(&total); err != nil {
 		return err
 	}
-	paginas := (total + tamano - 1) / tamano
-	if paginas < 1 {
-		paginas = 1
-	}
-	// Una página más allá del final se corrige a la última.
-	if pagina > paginas {
-		pagina = paginas
-	}
 
-	prefijo := ""
+	// Al agrupar se pagina por grupos, no por filas: cada grupo de la página trae
+	// sus últimas filas (porGrupo, o las que pida su «Ver más» en limites), así
+	// todos los grupos se ven a la vez aunque uno tenga muchas más que otro.
 	grupos := []map[string]any{}
+	var valores []string
+	var limites []int
+	paginado := total
+	pedidos := map[string]int{}
 	if agrupa {
-		prefijo = agruparSQL + " ASC, "
+		if s := q.Get("limites"); s != "" {
+			if len(s) > 20000 || json.Unmarshal([]byte(s), &pedidos) != nil {
+				return malo("Límites de grupo no válidos.")
+			}
+		}
 		g, err := a.db.Query(ctx, `SELECT `+agruparSQL+`, count(*) FROM autenticaciones WHERE `+filtro+` GROUP BY 1 ORDER BY 1`,
 			resultado, buscar, router)
 		if err != nil {
@@ -336,17 +346,52 @@ func (a *App) listarAutenticaciones(w http.ResponseWriter, r *http.Request, _ *O
 		if err := g.Err(); err != nil {
 			return err
 		}
+		paginado = len(grupos)
+	}
+	paginas := (paginado + tamano - 1) / tamano
+	if paginas < 1 {
+		paginas = 1
+	}
+	// Una página más allá del final se corrige a la última.
+	if pagina > paginas {
+		pagina = paginas
 	}
 
-	filas, err := a.db.Query(ctx, `SELECT id, fecha, resultado, usuario, ip_origen, router_id,
+	const columnas = `SELECT id, fecha, resultado, usuario, ip_origen, router_id,
 		router_nombre, empresa_nombre, nas_identifier, nas_ip, origen, metodo, grupo, motivo,
 		COALESCE(nombre_origen(origen), ''),
 		(SELECT s.entrada FROM sesiones_router s WHERE s.autenticacion_id = autenticaciones.id),
 		(SELECT s.salida FROM sesiones_router s WHERE s.autenticacion_id = autenticaciones.id),
 		(SELECT s.duracion::bigint FROM sesiones_router s WHERE s.autenticacion_id = autenticaciones.id),
-		COALESCE((SELECT s.motivo FROM sesiones_router s WHERE s.autenticacion_id = autenticaciones.id), '')
-		FROM autenticaciones WHERE `+filtro+` ORDER BY `+prefijo+ordenSQL+` `+sentido+`, id DESC LIMIT $4 OFFSET $5`,
-		resultado, buscar, router, tamano, (pagina-1)*tamano)
+		COALESCE((SELECT s.motivo FROM sesiones_router s WHERE s.autenticacion_id = autenticaciones.id), '')`
+	var filas pgx.Rows
+	var err error
+	if agrupa {
+		desde := min((pagina-1)*tamano, len(grupos))
+		hasta := min(pagina*tamano, len(grupos))
+		grupos = grupos[desde:hasta]
+		for _, gr := range grupos {
+			valor := gr["valor"].(string)
+			limite := porGrupo
+			if n, ok := pedidos[valor]; ok && n > 0 {
+				limite = min(n, maxPorGrupo)
+			}
+			valores = append(valores, valor)
+			limites = append(limites, limite)
+			gr["limite"] = limite
+		}
+		filas, err = a.db.Query(ctx, columnas+`
+			FROM (SELECT a.*, row_number() OVER (PARTITION BY `+agruparSQL+` ORDER BY `+ordenSQL+` `+sentido+`, id DESC) AS rc_n
+			      FROM autenticaciones a WHERE `+filtro+`) AS autenticaciones
+			JOIN unnest($4::text[], $5::int[]) AS l(valor, limite) ON l.valor = autenticaciones.`+agruparSQL+`
+			WHERE rc_n <= l.limite
+			ORDER BY `+agruparSQL+` ASC, rc_n`,
+			resultado, buscar, router, valores, limites)
+	} else {
+		filas, err = a.db.Query(ctx, columnas+`
+			FROM autenticaciones WHERE `+filtro+` ORDER BY `+ordenSQL+` `+sentido+`, id DESC LIMIT $4 OFFSET $5`,
+			resultado, buscar, router, tamano, (pagina-1)*tamano)
+	}
 	if err != nil {
 		return err
 	}
@@ -375,7 +420,7 @@ func (a *App) listarAutenticaciones(w http.ResponseWriter, r *http.Request, _ *O
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"autenticaciones": lista, "total": total, "pagina": pagina, "paginas": paginas, "tamano": tamano,
-		"grupos": grupos, "ahora": time.Now().UTC(),
+		"grupos": grupos, "total_grupos": paginado, "ahora": time.Now().UTC(),
 	})
 	return nil
 }

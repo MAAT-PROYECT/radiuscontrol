@@ -257,8 +257,10 @@ export interface PaginaAutenticaciones {
   autenticaciones: Autenticacion[];
   // Hora del servidor, para el tiempo de las sesiones que siguen abiertas.
   ahora?: string;
-  // Con «agrupar»: cuántas autenticaciones tiene cada grupo en total.
-  grupos?: { valor: string; total: number }[];
+  // Con «agrupar»: los grupos de esta página, cuántas autenticaciones tiene cada
+  // uno en total y cuántas trae (limite). paginas y total_grupos cuentan grupos.
+  grupos?: { valor: string; total: number; limite: number }[];
+  total_grupos?: number;
   total: number;
   pagina: number;
   paginas: number;

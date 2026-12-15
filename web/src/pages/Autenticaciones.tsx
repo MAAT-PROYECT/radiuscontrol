@@ -38,6 +38,9 @@ type Agrupacion = "" | "router" | "empresa" | "usuario" | "resultado";
 // Nombres de las columnas en el orden del thead, para el menú «Columnas».
 const COLUMNAS = ["Fecha", "Resultado", "Usuario", "Salida", "Tiempo conectado", "Router", "Empresa", "Entró desde", "Método", "Grupo o motivo"];
 const CLAVE_AGRUPAR = "rc-tabla:autenticaciones:agrupar";
+// Al agrupar: filas que trae cada grupo y cuántas más añade «Ver más» (igual que porGrupo en la API).
+const POR_GRUPO = 5;
+const MAS_POR_GRUPO = 25;
 
 // Valor del campo por el que se agrupa y cómo se titula su bloque.
 function claveGrupo(a: Autenticacion, agrupar: Agrupacion) {
@@ -116,21 +119,24 @@ export default function Autenticaciones() {
     setPagina(1);
   };
 
-  // Agrupar: lo ordena el servidor por el grupo, así cada bloque sale entero
-  // y seguido. Se recuerda durante la sesión, como el resto de la tabla.
+  // Agrupar: el servidor pagina por grupos y cada grupo trae sus últimas filas;
+  // «Ver más» pide más de ese grupo. Se recuerda en el navegador, como las columnas.
   const [agrupar, setAgrupar] = React.useState<Agrupacion>(() => {
     try {
-      const v = sessionStorage.getItem(CLAVE_AGRUPAR);
+      const v = localStorage.getItem(CLAVE_AGRUPAR);
       return v === "router" || v === "empresa" || v === "usuario" || v === "resultado" ? v : "";
     } catch {
       return "";
     }
   });
+  // Filas pedidas por cada grupo con «Ver más»; se olvidan al cambiar de agrupación o de filtro.
+  const [limites, setLimites] = React.useState<Record<string, number>>({});
   const cambiarAgrupar = (v: Agrupacion) => {
     setAgrupar(v);
     setPagina(1);
+    setLimites({});
     try {
-      sessionStorage.setItem(CLAVE_AGRUPAR, v);
+      localStorage.setItem(CLAVE_AGRUPAR, v);
     } catch {
       // Sin almacenamiento: vale hasta recargar.
     }
@@ -154,6 +160,10 @@ export default function Autenticaciones() {
   React.useEffect(() => {
     setPagina(1);
   }, [routerId]);
+  // Otro filtro, otros grupos: los «Ver más» de antes ya no valen.
+  React.useEffect(() => {
+    setLimites({});
+  }, [resultado, buscar, routerId]);
 
   const cargar = React.useCallback(
     async (avisar: boolean) => {
@@ -165,6 +175,7 @@ export default function Autenticaciones() {
         q.set("orden", orden.campo);
         q.set("dir", orden.asc ? "asc" : "desc");
         if (agrupar) q.set("agrupar", agrupar);
+        if (agrupar && Object.keys(limites).length > 0) q.set("limites", JSON.stringify(limites));
         const r = await api<PaginaAutenticaciones>("GET", `/autenticaciones?${q}`, undefined, { auto: !avisar });
         setDatos(r);
         // El servidor corrige una página que ya no existe.
@@ -173,7 +184,7 @@ export default function Autenticaciones() {
         if (avisar) avisarError(e);
       }
     },
-    [resultado, buscar, routerId, pagina, tamano, orden, agrupar, avisarError],
+    [resultado, buscar, routerId, pagina, tamano, orden, agrupar, limites, avisarError],
   );
 
   React.useEffect(() => {
@@ -299,7 +310,7 @@ export default function Autenticaciones() {
                   <Td colSpan={COLUMNAS.length} className="bg-muted/40 py-2 font-sans">
                     <span className="text-sm font-semibold">{b.titulo}</span>
                     <span className="ml-2 font-mono text-xs text-muted-foreground">
-                      {b.total} en total{b.total > b.filas.length ? `, ${b.filas.length} en esta página` : ""}
+                      {b.total} en total{b.total > b.filas.length ? `, las ${b.filas.length} últimas a la vista` : ""}
                     </span>
                   </Td>
                 </tr>
@@ -381,13 +392,42 @@ export default function Autenticaciones() {
                 </tr>
               );
               })}
+              {b.titulo !== null && (b.total > b.filas.length || b.filas.length > POR_GRUPO) && (
+                <tr className="hover:!bg-transparent">
+                  <Td colSpan={COLUMNAS.length} className="py-1.5 text-center font-sans">
+                    <div className="flex items-center justify-center gap-4 text-xs">
+                      {b.total > b.filas.length && (
+                        <button
+                          type="button"
+                          onClick={() => setLimites((l) => ({ ...l, [b.clave]: b.filas.length + MAS_POR_GRUPO }))}
+                          className="rounded font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          Ver {Math.min(MAS_POR_GRUPO, b.total - b.filas.length)} más de {b.titulo}
+                        </button>
+                      )}
+                      {b.filas.length > POR_GRUPO && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLimites(({ [b.clave]: _quitado, ...resto }) => resto)
+                          }
+                          className="rounded text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          Ver menos
+                        </button>
+                      )}
+                    </div>
+                  </Td>
+                </tr>
+              )}
             </tbody>
           ))}
         </Table>
         <Paginacion
           pagina={datos?.pagina ?? 1}
           paginas={datos?.paginas ?? 1}
-          total={datos?.total ?? 0}
+          total={agrupar ? datos?.total_grupos ?? 0 : datos?.total ?? 0}
+          unidad={agrupar ? "grupos" : ""}
           tamano={tamano}
           onPagina={setPagina}
           onTamano={(t) => {

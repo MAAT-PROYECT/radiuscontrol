@@ -328,14 +328,29 @@ api GET "/api/autenticaciones?buscar=$USUARIO_PRUEBA&orden=id;DROP&dir=x&tamano=
 comprobar "Registro: un orden que no está en la lista se ignora y responde como siempre, 200" \
     "$(codigo_es 200 && printf '%s' "$CUERPO" | jq -e '[.autenticaciones[].id] as $i | $i == ($i | sort | reverse)' >/dev/null; echo $?)"
 api GET "/api/autenticaciones?buscar=$USUARIO_PRUEBA&agrupar=resultado&tamano=100"
-comprobar "Registro: agrupar por resultado deja las filas de cada grupo seguidas y da el total de cada uno" \
+comprobar "Registro: agrupar por resultado trae cada grupo seguido, con sus 5 últimas filas y su total" \
     "$(codigo_es 200 && printf '%s' "$CUERPO" | jq -e '
         [.autenticaciones[].resultado] as $r
         | ($r == ($r | sort))
           and (.grupos | length) > 1
+          and .total_grupos == (.grupos | length)
           and ([.grupos[].total] | add) == .total
-          and all(.grupos[]; .valor as $v | .total == ([$r[] | select(. == $v)] | length))' >/dev/null; echo $?)" \
-    "$(printf '%s' "$CUERPO" | jq -c '{total, grupos}')"
+          and all(.grupos[]; .valor as $v | ([$r[] | select(. == $v)] | length) == ([.total, 5] | min))' >/dev/null; echo $?)" \
+    "$(printf '%s' "$CUERPO" | jq -c '{total, total_grupos, grupos}')"
+GRUPO_GRANDE="$(printf '%s' "$CUERPO" | jq -r '.grupos | max_by(.total) | .valor')"
+LIMITES="$(jq -nc --arg g "$GRUPO_GRANDE" '{($g): 500}')"
+api GET "/api/autenticaciones?buscar=$USUARIO_PRUEBA&agrupar=resultado&tamano=100&limites=$(jq -rn --arg l "$LIMITES" '$l | @uri')"
+comprobar "Registro: «Ver más» de un grupo trae todas sus filas y los demás siguen con 5" \
+    "$(codigo_es 200 && printf '%s' "$CUERPO" | jq -e --arg g "$GRUPO_GRANDE" '
+        [.autenticaciones[].resultado] as $r
+        | all(.grupos[]; .valor as $v | ([$r[] | select(. == $v)] | length) == (if $v == $g then .total else ([.total, 5] | min) end))' >/dev/null; echo $?)" \
+    "$(printf '%s' "$CUERPO" | jq -c '.grupos')"
+api GET "/api/autenticaciones?buscar=$USUARIO_PRUEBA&agrupar=resultado&tamano=1"
+comprobar "Registro: al agrupar se pagina por grupos (uno por página con tamaño 1)" \
+    "$(codigo_es 200 && printf '%s' "$CUERPO" | jq -e '(.grupos | length) == 1 and .paginas == .total_grupos and ([.autenticaciones[].resultado] | unique | length) == 1' >/dev/null; echo $?)" \
+    "$(printf '%s' "$CUERPO" | jq -c '{paginas, total_grupos, grupos}')"
+api GET "/api/autenticaciones?agrupar=resultado&limites=no-es-json"
+comprobar "Registro: unos límites de grupo mal formados se rechazan, 400" "$(codigo_es 400; echo $?)"
 api GET "/api/autenticaciones?buscar=$USUARIO_PRUEBA&agrupar=lo-que-sea&tamano=5"
 comprobar "Registro: una agrupación que no está en la lista se ignora, 200" \
     "$(codigo_es 200 && printf '%s' "$CUERPO" | jq -e '(.grupos | length) == 0' >/dev/null; echo $?)"
